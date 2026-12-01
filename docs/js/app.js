@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v7";
+const APP_VERSION = "v8";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -45,6 +45,10 @@ function ranked(rank = state.settings.rank) { return rank === "count" ? BY_OCC :
 // Study works on one word type at a time if one is chosen (e.g. only verbs); ranges count within that type.
 function typedWords() { const t = state.settings.type; const ws = ranked(); return t ? ws.filter((e) => e.p === t) : ws; }
 function rangeWords(n) { const ws = typedWords(); return n ? ws.slice(0, n) : ws; }
+// Ranges that make sense for the current type: only "Top N" smaller than the number of words, then "All".
+function availableRanges() { const total = typedWords().length; return Store.RANGES.filter((n) => n === 0 || n < total); }
+// The saved range is kept (e.g. Top 3000 for all types); if it is too big for the chosen type, "All" is used.
+function effectiveRange() { const r = state.settings.range; return availableRanges().includes(r) ? r : 0; }
 function refText(r) { return Array.isArray(r) ? `Q${r[0]}–${r[1]} (passage)` : `Q${r}`; }
 function highlight(text, entry) {
   const forms = [...new Set([entry.w, ...(entry.f || [])])].sort((a, b) => b.length - a.length);
@@ -284,7 +288,7 @@ function buildQueue(range) {
 }
 
 function renderStudy() {
-  const range = state.settings.range;
+  const range = effectiveRange();
   const key = `${range}|${state.settings.rank}|${state.settings.type}|${state.settings.shuffle}`;
   if (!session || session.key !== key) {
     session = { key, range, queue: buildQueue(range), seen: 0, open: false };
@@ -294,7 +298,7 @@ function renderStudy() {
 }
 
 function rangeSelect(id, value, withUnknown) {
-  return `<select id="${id}" aria-label="Range">${Store.RANGES.map((n) => {
+  return `<select id="${id}" aria-label="Range">${availableRanges().map((n) => {
     const extra = withUnknown ? ` — ${rangeWords(n).filter((e) => !isKnown(e.w)).length} unknown` : "";
     return `<option value="${n}" ${n === value ? "selected" : ""}>${rangeLabel(n)}${extra}</option>`;
   }).join("")}</select>`;
@@ -318,7 +322,7 @@ function drawStudy() {
   const head = `<h1>Study</h1>
     <div class="studyctl">
       <select id="type" class="span2" aria-label="Word type"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select>
-      ${rangeSelect("range", state.settings.range, false)}
+      ${rangeSelect("range", effectiveRange(), false)}
       <select id="rank" aria-label="Ranking">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select>
     </div>
     <div class="progress">
@@ -330,7 +334,7 @@ function drawStudy() {
     </div>`;
 
   if (!q.length) {
-    const next = Store.RANGES.find((n) => (n === 0 || n > session.range) && rangeWords(n).some((e) => !isKnown(e.w)));
+    const next = availableRanges().find((n) => (n === 0 || n > session.range) && rangeWords(n).some((e) => !isKnown(e.w)));
     $view.innerHTML = `${head}<div class="card" style="text-align:center">
       <p style="font-size:2rem;margin:8px">🎉</p><p><b>You know every word in ${rangeLabel(session.range).toLowerCase()}!</b></p>
       ${next !== undefined && session.range !== 0 ? `<button class="btn primary" id="nextr">Continue with ${rangeLabel(next).toLowerCase()}</button>` : ""}</div>`;
