@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v18";
+const APP_VERSION = "v19";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -346,7 +346,7 @@ function renderWord(w) {
 
 // ---------- Study ----------
 // Cards = unknown words in the chosen range, in the chosen ranking (or shuffled).
-// "I know it" -> Known (never shown again). "I don't know it" -> comes back a few cards later.
+// "I know it" -> Known (never shown again). "Pass" -> comes back a few cards later.
 let session = null;
 
 function buildQueue(range) {
@@ -436,11 +436,11 @@ function drawStudy() {
       <div class="muted small">${e.c} time${e.c === 1 ? "" : "s"} in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}</div>
       <div class="word-title">${esc(e.w)}</div>
       <div class="muted">${POS[e.p] || e.p}</div>
-      <div><button class="linkbtn" id="toggle" aria-expanded="${session.open}">${session.open ? "Hide meaning" : "Show meaning"}</button></div>
+      <div><button class="meaningbtn" id="toggle" aria-expanded="${session.open}">${session.open ? "Hide meaning" : "Show meaning"}</button></div>
       ${session.open ? `<div class="back">${wordDetails(e)}</div>` : ""}
     </div>
     <div class="answer">
-      <button class="a-no" id="no">I don't know it</button>
+      <button class="a-no" id="no">Pass</button>
       <button class="a-yes" id="yes">I know it</button>
     </div>`;
   bindStudyControls();
