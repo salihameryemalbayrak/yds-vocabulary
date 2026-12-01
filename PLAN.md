@@ -4,7 +4,7 @@ Durum: ✅ bitti · 🔄 sürüyor · ⬜ bekliyor
 Son güncelleme: 2026-12-01
 
 ## Amaç
-Çıkmış YDS PDF'lerinden (şu an 18 sınav, 2013–2021) geçen kelimeleri çıkarıp:
+Çıkmış YDS PDF'lerinden (şu an 19 sınav, 2013–2021; 2014 YDS-1 eklendi) geçen kelimeleri çıkarıp:
 - sıklığa göre sıralı liste, geçtiği cümle ve sınavlarla,
 - Türkçe anlamlarıyla (açık sözlük, çevrimdışı),
 - flashcard + aralıklı tekrar + **"Biliyorum"** ile çalışmak, ilerlemeyi görmek.
