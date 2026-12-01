@@ -190,3 +190,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .modal .box { background: var(--card); border-radius: var(--radius); padding: 18px; width: 100%; max-width: 380px; }
 .modal .box p { margin: 0 0 16px; }
 .modal .row { justify-content: flex-end; }
+
+.errbox {
+  margin: 10px; padding: 12px; border-radius: 10px; font-size: .85rem; word-break: break-word;
+  background: #ffebe9; color: #82071e; border: 1px solid #cf222e; position: relative; z-index: 50;
+}
+.errbox small { color: #6e7781; }

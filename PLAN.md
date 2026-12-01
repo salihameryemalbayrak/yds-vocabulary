@@ -44,6 +44,12 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ PWA: manifest, ikonlar, service worker (çevrimdışı)
 - ✅ Test: görünmez Chrome'da 30 otomatik kontrol (eski veriden geçiş, Study akışı ve aralıklar, Undo, kelime sayfası tablosu, basılı tutma, Progress, ayarlar) — hepsi geçti
 
+- ✅ Liste sıralama adları: "In most exams" (kaç sınavda geçtiği) / "Most occurrences" (toplam geçiş); "18/18 exams" → "18 exams"
+- ✅ Kelime sayfasından "Press and hold…" ve "Other meanings" yazıları kaldırıldı (kullanıcı isteği)
+- ✅ Hata kutusu: bir hata olursa ekranda kırmızı kutuda gösterilir (sürüm + sayfa + tarayıcı bilgisiyle); Settings'te "App v3"
+- ✅ Service worker dosyaları her seferinde sunucuya sorar (eski/yeni dosya karışmasını önlemek için)
+- 🔄 **Telefonda Study ve Progress açılmıyor (kullanıcı bildirdi)** — bilgisayarda (eski veriyle de) üretilemedi; telefondan hata kutusu / sürüm bilgisi bekleniyor
+
 ### 3. Yayın
 - ✅ `update.sh` (build + PDF kontrolü + commit + push), `.gitignore` (PDF'ler, .venv, önbellek, indirilen sözlükler hariç)
 - ✅ GitHub repo `yds-vocabulary` (herkese açık) + Pages (`main` /docs): https://salihameryemalbayrak.github.io/yds-vocabulary/

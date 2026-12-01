@@ -1,6 +1,17 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
+const APP_VERSION = "v3";
+
+// Show any error on screen (instead of a blank page) so it can be reported.
+function showError(msg) {
+  const box = document.getElementById("errbox") || Object.assign(document.createElement("div"), { id: "errbox", className: "errbox" });
+  box.innerHTML = `<b>Something went wrong</b><br>${String(msg).replace(/[<>&]/g, "")}<br><small>App ${APP_VERSION} · ${location.hash || "#/"} · ${navigator.userAgent}</small>`;
+  document.body.prepend(box);
+}
+window.addEventListener("error", (e) => showError(`${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno})`));
+window.addEventListener("unhandledrejection", (e) => showError(e.reason && e.reason.stack ? e.reason.stack : e.reason));
+
 // ---------- State ----------
 const params = new URLSearchParams(location.search);
 const DAY_OFFSET = parseInt(params.get("day") || "0", 10) || 0; // testing: ?day=+3
@@ -97,7 +108,8 @@ function route() {
   const [, name = "words", arg] = location.hash.split("/");
   const fn = routes[name] || renderWords;
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.tab === (name === "word" ? "words" : name)));
-  fn(arg ? decodeURIComponent(arg) : undefined);
+  try { fn(arg ? decodeURIComponent(arg) : undefined); }
+  catch (err) { showError(err && err.stack ? err.stack : err); }
   if (name !== "words") window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -133,7 +145,7 @@ function renderWords() {
       `<button data-s="${s}" class="${listUI.status === s ? "on" : ""}">${s === "all" ? "All" : STATUS_LABEL[s]} ${counts[s]}</button>`).join("")}</div>
     <div class="row">
       <select id="sort" aria-label="Sort">
-        <option value="freq">Most frequent</option><option value="count">Most occurrences</option><option value="az">A–Z</option>
+        <option value="freq">In most exams</option><option value="count">Most occurrences</option><option value="az">A–Z</option>
       </select>
       <select id="pos" aria-label="Part of speech"><option value="">All types</option>
         ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -151,7 +163,7 @@ function renderWords() {
       return `<li><span class="rank">${e.r}</span>
         <a class="w" href="#/word/${encodeURIComponent(e.w)}"><b>${esc(e.w)}</b> <span class="dot s-${statusOf(e.w)}" title="${STATUS_LABEL[statusOf(e.w)]}"></span>
           <div class="m">${esc(mainMeaning(e))}</div>
-          <div class="muted small">${POS[e.p] || e.p} · ${e.e.length}/${DATA.exams.length} exams</div></a>
+          <div class="muted small">${POS[e.p] || e.p} · ${e.e.length} exam${e.e.length === 1 ? "" : "s"}</div></a>
         <button class="knowbtn ${k ? "on" : ""}" data-w="${esc(e.w)}">${k ? "✓ Known" : "I know it"}</button></li>`;
     }).join("");
     document.getElementById("more").textContent = ws.length > listUI.shown ? "Scroll for more…" : ws.length ? "End of list" : "No words found";
@@ -203,8 +215,7 @@ function renderWord(w) {
     <div class="card">
       <div class="row"><b class="grow">Meaning</b>${isEdited(w) ? `<span class="pill">edited</span>` : ""}</div>
       ${m.length && m[0].length ? `<div class="meanings">${chips(m[0], "", 0)}</div>` : `<p class="muted">No meaning yet — add one below.</p>`}
-      ${m[1] && m[1].length ? `<div class="muted small">Other meanings</div><div class="meanings">${chips(m[1], "other", 1)}</div>` : ""}
-      <p class="muted small">Press and hold a meaning to delete it.</p>
+      ${m[1] && m[1].length ? `<div class="meanings">${chips(m[1], "other", 1)}</div>` : ""}
       <form class="addrow" id="addf"><input type="text" id="addm" placeholder="Add a meaning (Turkish)" autocomplete="off">
         <button class="btn primary" type="submit">Add</button></form>
       ${isEdited(w) ? `<button class="linkbtn" id="reset">Reset to dictionary meanings</button>` : ""}
@@ -216,7 +227,7 @@ function renderWord(w) {
     ${examples}
 
     <h2>In the exams</h2>
-    <p class="muted small">Appears in ${e.e.length} of ${DATA.exams.length} exams, ${e.c} times${e.o ? ` (${e.o} times as an answer option)` : ""}.</p>
+    <p class="muted small">Appears in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}, ${e.c} time${e.c === 1 ? "" : "s"}${e.o ? ` (${e.o} times as an answer option)` : ""}.</p>
     <table class="refs">${refs}</table>`;
 
   // Delete a meaning: press and hold -> confirm -> undo toast
@@ -415,7 +426,7 @@ function renderSettings() {
     </div>
     <h2>Danger zone</h2>
     <div class="card"><button class="btn danger" id="reset">Reset all progress…</button></div>
-    <p class="muted small">Word list version ${esc(DATA.version)} · built ${esc(DATA.generated)} · ${DATA.words.length} words from ${DATA.exams.length} exams${DAY_OFFSET ? ` · test day offset ${DAY_OFFSET > 0 ? "+" : ""}${DAY_OFFSET}` : ""}</p>`;
+    <p class="muted small">App ${APP_VERSION} · word list ${esc(DATA.version)} · built ${esc(DATA.generated)} · ${DATA.words.length} words from ${DATA.exams.length} exams${DAY_OFFSET ? ` · test day offset ${DAY_OFFSET > 0 ? "+" : ""}${DAY_OFFSET}` : ""}</p>`;
 
   document.getElementById("ord").value = state.settings.order;
   document.getElementById("ord").onchange = (e) => { state.settings.order = e.target.value; save(); session = null; toast("Saved"); };
