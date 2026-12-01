@@ -60,5 +60,6 @@ python3 -m http.server -d docs              # uygulamayı yerelde dene (?day=3 �
 - PDF'lerin hepsinde metin katmanı var (OCR gerekmiyor). Sınav bilgisi kapaktan okunur (tarih, YDS/N ya da İlkbahar=1/Sonbahar=2); kapakta numara yoksa cevap anahtarı sayfasına bakılır (ör. 2020 Eylül = YDS/1). Yanlışsa `data/exams.json` ile (dosya adına göre) düzeltilir.
 - `PIPELINE_VERSION` artırılırsa tüm PDF'ler yeniden işlenir (şu an 7).
 - words.json kelime alanları: `w` kelime, `p` tür, `m` anlamlar, `c` geçiş, `o` şıkta geçiş, `e` sınavlar, `a` sınav başına soru numaraları `[[sınav, [5, [47,50], ...]]]` ([ilk,son] = parça), `x` örnekler `{t, e, q, q2?, s?}` (uygulamada örneklerin etiketi gösterilmez), `r` sıklık sırası, `f` biçimler, `z` Zipf.
-- Kelime durumları yalnızca **Known / Unknown** (kullanıcı kararı); aralıklı tekrar yok.
+- Kelime durumları yalnızca **Known / Unknown** (kullanıcı kararı); aralıklı tekrar yok. Known'un içinde **güç** (s = 1..3): Study döngüsünde her "I know it" +1, 3 = mastered (bir daha gösterilmez). Unknown'un içinde New / Passed (Pass sayısı).
+- localStorage kartları: `{known: true, at, s}` | `{passed: n, last}`; kayıt yok = New.
 - YDS düzeni varsayımı: soru 17–26 boşluk doldurma paragrafları (5'er soru), 43–62 okuma parçaları (4'er soru).

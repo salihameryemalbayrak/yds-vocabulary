@@ -322,3 +322,9 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .tag-new { background: var(--accent-soft); color: var(--accent); }
 .tag-passed { background: var(--no-bg); color: var(--no-fg); }
 .unkbreak { margin-top: 6px; text-align: right; }
+
+/* Strength dots for known words (●●○) */
+.dots { color: var(--known); font-size: .7rem; letter-spacing: 1px; white-space: nowrap; vertical-align: middle; }
+.dots .off { color: var(--line); }
+.tag-known { background: var(--yes-bg); color: var(--yes-fg); }
+.tag-known .dots { font-size: .68rem; }

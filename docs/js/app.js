@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v21";
+const APP_VERSION = "v22";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -39,6 +39,10 @@ const POS = { noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", conj:
 
 const isKnown = (w) => !!(state.cards[w] && state.cards[w].known);
 const passCount = (w) => (state.cards[w] && !state.cards[w].known && state.cards[w].passed) || 0;
+// Strength of a known word: 1..3 = how many times "I know it" was said (0 = not known). 3 = mastered.
+const MASTERED = 3;
+const strength = (w) => (isKnown(w) ? Math.min(MASTERED, state.cards[w].s || 1) : 0);
+const dots = (n) => `<span class="dots" title="Strength ${n} of ${MASTERED}">${"●".repeat(n)}<span class="off">${"●".repeat(MASTERED - n)}</span></span>`;
 const statusOf = (w) => (isKnown(w) ? "known" : "unknown");
 const STATUS_LABEL = { known: "Known", unknown: "Unknown" };
 function meaningsOf(entry) { return state.meanings[entry.w] || entry.m; }
@@ -120,7 +124,7 @@ function onLongPress(el, fn, ms = 550) {
 // Mark a word known/unknown. Returns an undo function.
 function setKnown(w, known) {
   const prev = state.cards[w];
-  if (known) state.cards[w] = { known: true, at: iso() };
+  if (known) state.cards[w] = { known: true, at: prev?.known ? prev.at : iso(), s: Math.max(1, strength(w)) };
   else delete state.cards[w];
   save();
   return () => {
@@ -221,7 +225,7 @@ function renderWords() {
     document.getElementById("list").innerHTML = ws.slice(0, listUI.shown).map((e) => {
       const k = isKnown(e.w);
       return `<li><span class="rank">${e.r}</span>
-        <a class="w" href="#/word/${encodeURIComponent(e.w)}"><b>${esc(e.w)}</b> <span class="dot s-${statusOf(e.w)}" title="${STATUS_LABEL[statusOf(e.w)]}"></span>
+        <a class="w" href="#/word/${encodeURIComponent(e.w)}"><b>${esc(e.w)}</b> ${k ? dots(strength(e.w)) : `<span class="dot s-unknown" title="Unknown"></span>`}
           <div class="m">${esc(mainMeaning(e))}</div>
           <div class="muted small">${POS[e.p] || e.p} · ${e.e.length} exam${e.e.length === 1 ? "" : "s"}</div></a>
         <button class="knowbtn ${k ? "on" : ""}" data-w="${esc(e.w)}">${k ? "✓ Known" : "I know it"}</button></li>`;
@@ -270,7 +274,7 @@ function renderWord(w) {
     <a href="#/words" class="backbtn" aria-label="Back to words"><span>←</span> Words</a>
     <div class="word-title">${esc(e.w)}</div>
     <div class="row muted small"><span>${POS[e.p] || e.p}</span>·<span>#${e.r} by frequency</span>
-      <span class="pill"><span class="dot s-${statusOf(w)}"></span>${STATUS_LABEL[statusOf(w)]}</span></div>
+      <span class="pill"><span class="dot s-${statusOf(w)}"></span>${STATUS_LABEL[statusOf(w)]}${k ? " " + dots(strength(w)) : ""}</span></div>
 
     <div class="card">
       <div class="row"><b class="grow">Meaning</b>${isEdited(w) ? `<span class="pill">edited</span>` : ""}</div>
@@ -351,11 +355,14 @@ function renderWord(w) {
 let session = null;
 
 // New (never seen) words first, passed words at the end. Shuffle works inside each group.
+// Study is a loop over every word in the range that is not mastered yet.
+// Start order: New -> Passed -> Known (weakest first); shuffle mixes inside each group.
 function buildQueue(range) {
-  const ws = rangeWords(range).filter((e) => !isKnown(e.w)).map((e) => e.w);
-  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const fresh = ws.filter((w) => !passCount(w)), passed = ws.filter((w) => passCount(w));
-  return state.settings.shuffle ? [...shuffle(fresh), ...shuffle(passed)] : [...fresh, ...passed];
+  const ws = rangeWords(range).map((e) => e.w).filter((w) => strength(w) < MASTERED);
+  const mix = (a) => { if (state.settings.shuffle) for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fresh = ws.filter((w) => !isKnown(w) && !passCount(w)), passed = ws.filter((w) => passCount(w));
+  const known = [1, 2].flatMap((n) => mix(ws.filter((w) => strength(w) === n)));
+  return [...mix(fresh), ...mix(passed), ...known];
 }
 
 function renderStudy() {
@@ -364,7 +371,7 @@ function renderStudy() {
   if (!session || session.key !== key) {
     session = { key, range, queue: buildQueue(range), seen: 0, open: false };
   }
-  session.queue = session.queue.filter((w) => !isKnown(w)); // marked known elsewhere meanwhile
+  session.queue = session.queue.filter((w) => strength(w) < MASTERED); // mastered elsewhere meanwhile
   drawStudy();
 }
 
@@ -409,6 +416,7 @@ function drawStudy() {
   const knownInRange = all.filter((e) => isKnown(e.w)).length;
   const pct = total ? 100 * knownInRange / total : 0;
   const passedInRange = all.filter((e) => passCount(e.w) > 0).length;
+  const masteredInRange = all.filter((e) => strength(e.w) === MASTERED).length;
   const head = `<h1>Study</h1>
     <div class="controls two">
       <div class="field"><span>Type</span>
@@ -421,13 +429,13 @@ function drawStudy() {
         <span><span class="dot s-known"></span> Known <b>${knownInRange}</b></span>
         <span><span class="dot s-unknown"></span> Unknown <b>${total - knownInRange}</b></span></div>
       <div class="stack"><span class="s-known" style="width:${pct.toFixed(2)}%"></span></div>
-      <div class="muted small unkbreak">${passedInRange} passed · ${total - knownInRange - passedInRange} new</div>
+      <div class="muted small unkbreak">${passedInRange} passed · ${total - knownInRange - passedInRange} new · ${masteredInRange} mastered</div>
     </div>`;
 
   if (!q.length) {
-    const next = availableRanges().find((n) => (n === 0 || n > session.range) && rangeWords(n).some((e) => !isKnown(e.w)));
+    const next = availableRanges().find((n) => (n === 0 || n > session.range) && rangeWords(n).some((e) => strength(e.w) < MASTERED));
     $view.innerHTML = `${head}<div class="card" style="text-align:center">
-      <p style="font-size:2rem;margin:8px">🎉</p><p><b>You know every word in ${rangeLabel(session.range).toLowerCase()}!</b></p>
+      <p style="font-size:2rem;margin:8px">🎉</p><p><b>Every word in ${rangeLabel(session.range).toLowerCase()} is mastered ${dots(MASTERED)}</b></p>
       ${next !== undefined && session.range !== 0 ? `<button class="btn primary" id="nextr">Continue with ${rangeLabel(next).toLowerCase()}</button>` : ""}</div>`;
     bindStudyControls();
     document.getElementById("nextr")?.addEventListener("click", () => { state.settings.range = next; save(); renderStudy(); });
@@ -436,7 +444,8 @@ function drawStudy() {
   const w = q[0], e = BY_WORD.get(w);
   $view.innerHTML = `${head}
     <div class="card flash">
-      <div>${passCount(w) ? `<span class="tag tag-passed">Passed ${passCount(w)}×</span>` : `<span class="tag tag-new">New</span>`}</div>
+      <div>${isKnown(w) ? `<span class="tag tag-known">Known ${dots(strength(w))}</span>`
+        : passCount(w) ? `<span class="tag tag-passed">Passed ${passCount(w)}×</span>` : `<span class="tag tag-new">New</span>`}</div>
       <div class="muted small">${e.c} time${e.c === 1 ? "" : "s"} in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}</div>
       <div class="word-title">${esc(e.w)}</div>
       <div class="muted">${POS[e.p] || e.p}</div>
@@ -450,15 +459,27 @@ function drawStudy() {
   bindStudyControls();
   bindExamsToggles($view);
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
+  const answered = (prev, prevQueue, msg) => {
+    session.seen++; session.open = false; save(); drawStudy(); window.scrollTo(0, 0);
+    toast(msg, { label: "Undo", run: () => {
+      if (prev) state.cards[w] = prev; else delete state.cards[w];
+      session.queue = prevQueue; save(); drawStudy();
+    } });
+  };
   document.getElementById("no").onclick = () => {
-    state.cards[w] = { passed: passCount(w) + 1, last: iso() }; save(); // remembered: "Passed n×"
-    q.shift(); q.push(w); // passed words go to the end
-    session.seen++; session.open = false; drawStudy(); window.scrollTo(0, 0);
+    const prev = state.cards[w], prevQueue = [...q];
+    // Pass: not known (any strength is lost), remembered as "Passed n×", goes to the end of the loop
+    state.cards[w] = { passed: passCount(w) + 1, last: iso() };
+    q.shift(); q.push(w);
+    answered(prev, prevQueue, `"${w}" passed`);
   };
   document.getElementById("yes").onclick = () => {
-    q.shift(); const undo = setKnown(w, true);
-    session.seen++; session.open = false; drawStudy(); window.scrollTo(0, 0);
-    toast(`"${w}" marked as known`, { label: "Undo", run: () => { undo(); q.unshift(w); drawStudy(); } });
+    const prev = state.cards[w], prevQueue = [...q];
+    const s2 = Math.min(MASTERED, strength(w) + 1);
+    state.cards[w] = { known: true, at: prev?.known ? prev.at : iso(), s: s2 };
+    q.shift();
+    if (s2 < MASTERED) q.push(w); // comes round again in the loop until mastered
+    answered(prev, prevQueue, s2 === MASTERED ? `"${w}" mastered` : `"${w}" known ${"●".repeat(s2)}${"○".repeat(MASTERED - s2)}`);
   };
 }
 
