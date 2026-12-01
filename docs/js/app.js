@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v14";
+const APP_VERSION = "v15";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -390,15 +390,10 @@ function drawStudy() {
   const all = rangeWords(session.range), total = all.length;
   const knownInRange = all.filter((e) => isKnown(e.w)).length;
   const pct = total ? 100 * knownInRange / total : 0;
+  const summary = [rangeLabel(session.range), state.settings.type ? POS[state.settings.type] : "All types", RANK_LABEL[state.settings.rank]].join(" · ");
   const head = `<h1>Study</h1>
-    <div class="controls two">
-      <label class="field"><span>Type</span>
-        <select id="type" class="ctl"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-      <label class="field"><span>Range</span>${rangeSelect("range", effectiveRange(), false)}</label>
-      <label class="field wide"><span>Order</span>
-        <select id="rank" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-    </div>
     <div class="progress">
+      <div class="muted small studysum">${esc(summary)}</div>
       <div class="row"><b class="pct">${pct.toFixed(1)}%</b>
         <span class="grow"></span>
         <span><span class="dot s-known"></span> Known <b>${knownInRange}</b></span>
@@ -411,7 +406,6 @@ function drawStudy() {
     $view.innerHTML = `${head}<div class="card" style="text-align:center">
       <p style="font-size:2rem;margin:8px">🎉</p><p><b>You know every word in ${rangeLabel(session.range).toLowerCase()}!</b></p>
       ${next !== undefined && session.range !== 0 ? `<button class="btn primary" id="nextr">Continue with ${rangeLabel(next).toLowerCase()}</button>` : ""}</div>`;
-    bindRange();
     document.getElementById("nextr")?.addEventListener("click", () => { state.settings.range = next; save(); renderStudy(); });
     return;
   }
@@ -428,7 +422,6 @@ function drawStudy() {
       <button class="a-no" id="no">I don't know it</button>
       <button class="a-yes" id="yes">I know it</button>
     </div>`;
-  bindRange();
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
   document.getElementById("no").onclick = () => {
     q.shift(); q.splice(Math.min(5, q.length), 0, w); // comes back a few cards later
@@ -441,11 +434,6 @@ function drawStudy() {
   };
 }
 
-function bindRange() {
-  document.getElementById("range").onchange = (ev) => { state.settings.range = +ev.target.value; save(); renderStudy(); };
-  document.getElementById("rank").onchange = (ev) => { state.settings.rank = ev.target.value; save(); renderStudy(); };
-  document.getElementById("type").onchange = (ev) => { state.settings.type = ev.target.value; save(); renderStudy(); };
-}
 
 // ---------- Settings ----------
 function download(name, obj) {
@@ -459,15 +447,24 @@ function renderSettings() {
   const edits = Object.keys(state.meanings).length;
   $view.innerHTML = `
     <h1>Settings</h1>
+    <h2>Study</h2>
+    <div class="card">
+      <div class="controls two" style="margin-top:0">
+        <label class="field"><span>Type</span>
+          <select id="type" class="ctl"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="field"><span>Range</span>${rangeSelect("range", effectiveRange(), false)}</label>
+        <label class="field wide"><span>Order</span>
+          <select id="rank" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      </div>
+      <div class="row" style="margin-top:12px"><label class="grow" for="shuf">Shuffle study cards</label>
+        <input type="checkbox" id="shuf" ${state.settings.shuffle ? "checked" : ""}></div>
+      <p class="muted small">Most frequent = appears in the most exams. Most occurrences = appears the most times in total. "Least frequent", "Fewest occurrences" and "Z–A" are the same lists reversed.</p>
+    </div>
+    <h2>Appearance</h2>
     <div class="card">
       <div class="row"><span class="grow">Theme</span>
         <div class="seg" id="theme" style="margin:0">${["system", "light", "dark"].map((t) =>
           `<button data-t="${t}" class="${state.settings.theme === t ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div></div>
-    </div>
-    <div class="card">
-      <div class="row"><label class="grow" for="shuf">Shuffle study cards</label>
-        <input type="checkbox" id="shuf" ${state.settings.shuffle ? "checked" : ""}></div>
-      <p class="muted small">Most frequent = appears in the most exams. Most occurrences = appears the most times in total. "Least frequent", "Fewest occurrences" and "Z–A" are the same lists reversed.</p>
     </div>
     <h2>Your meaning edits</h2>
     <div class="card">
@@ -489,6 +486,10 @@ function renderSettings() {
     state.settings.theme = t; save(); applyTheme(); renderSettings();
   };
   document.getElementById("shuf").onchange = (e) => { state.settings.shuffle = e.target.checked; save(); session = null; toast("Saved"); };
+  // Study options; the range list depends on the type, so redraw after a change
+  document.getElementById("type").onchange = (e) => { state.settings.type = e.target.value; save(); renderSettings(); toast("Saved"); };
+  document.getElementById("range").onchange = (e) => { state.settings.range = +e.target.value; save(); toast("Saved"); };
+  document.getElementById("rank").onchange = (e) => { state.settings.rank = e.target.value; save(); toast("Saved"); };
   document.getElementById("expm").onclick = () => {
     const meanings = {};
     for (const [w, groups] of Object.entries(state.meanings)) meanings[w] = groups.filter((g) => g.length).map((g) => g.join(", ")).join(" | ");
