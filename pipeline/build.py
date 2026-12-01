@@ -107,9 +107,73 @@ def question_refs(docs, occurrences):
     return out
 
 
+# Soru kalıpları (yönerge/soru cümleleri örnek olmasın)
+QUESTION_RX = re.compile(r"\b(the passage|the paragraph|the dialogue|the author|the following|the underlined)\b", re.I)
+START_OK = re.compile(r"^[\"“‘'(]?[A-Z0-9]")
+END_OK = re.compile(r"[.!][\"”’')]?$")
+
+
 def good_example(text: str) -> bool:
+    """Yalnızca tam cümleler: büyük harfle başlar, nokta/ünlemle biter, boşluk (----) ve soru kalıbı yok."""
+    text = ROMAN_MARK.sub("", text).strip()
     n = len(text.split())
-    return 7 <= n <= 40 and "----" not in text and not text.endswith("?") and len(text) <= 260
+    return (7 <= n <= 40 and len(text) <= 260 and "----" not in text
+            and START_OK.match(text) is not None and END_OK.search(text) is not None
+            and not re.search(r"-{3,}| / ", text)
+            and not QUESTION_RX.search(text))
+
+
+def _options_of(sents, stem):
+    """Soru gövdesinden sonra gelen, aynı soruya ait tam 5 şık (yoksa None)."""
+    q = sents[stem][3]
+    opts = []
+    for k in range(stem + 1, len(sents)):
+        if sents[k][3] != q:
+            break
+        opts.append(k)
+    return opts if len(opts) == 5 else None
+
+
+BLANK_RX = re.compile(r"\(?\d*\)?-{3,}")   # "----", "---" ve "(18)----" boşlukları
+
+
+def _fill(stem_text, opt_text):
+    """Boşlukları şıkla doldur. İki boşluk varsa şık 'with / by' biçimindedir."""
+    blanks = len(BLANK_RX.findall(stem_text))
+    parts = [opt_text.strip().rstrip(".")] if blanks == 1 else [p.strip() for p in opt_text.split("/")]
+    if blanks == 0 or len(parts) != blanks or any("/" in p for p in parts):
+        return None
+    out = stem_text
+    for p in parts:
+        out = BLANK_RX.sub(p, out, count=1)
+    return re.sub(r"\s+([,.;:])", r"\1", out)
+
+
+def answer_sentence(doc, si):
+    """Boşluklu soru cümlesini cevap anahtarındaki DOĞRU şıkla doldurup tam cümle yap.
+    - Kelime soru gövdesindeyse (ör. dil bilgisi sorusu): gövde doğru şıkla doldurulur.
+    - Kelime bir şıktaysa: yalnızca doğru şıksa gövde o şıkla doldurulur."""
+    sents = doc["sentences"]
+    q = sents[si][3]
+    answers = doc.get("answers", {})              # anahtarlar önbellekten "1", yeni işlenmişte 1
+    answer = (answers.get(str(q)) or answers.get(q)) if q else None
+    if not answer:
+        return None
+    if "----" in sents[si][2]:                       # kelime soru gövdesinde
+        stem = si
+        opts = _options_of(sents, stem)
+        if not opts:
+            return None
+        pick = opts["ABCDE".index(answer)]
+    else:                                            # kelime bir şıkta
+        stem = next((j for j in range(si - 1, max(-1, si - 12), -1)
+                     if sents[j][3] == q and "----" in sents[j][2]), None)
+        opts = _options_of(sents, stem) if stem is not None else None
+        if not opts or si not in opts or "ABCDE"[opts.index(si)] != answer:
+            return None
+        pick = si
+    filled = _fill(sents[stem][2], sents[pick][2])
+    return filled if filled and good_example(filled) else None
 
 
 def main():
@@ -186,7 +250,7 @@ def main():
     dic = load_dict()
     wikt = {k: [v] for k, v in wiktionary.load().items()}  # aynı biçime çevir
     from_wikt = 0
-    words, no_meaning, dropped_basic = [], [], 0
+    words, no_meaning, dropped_basic, no_example = [], [], 0, 0
     for lemma, c in count.items():
         if lemma in exclude or lemma in JUNK_WORDS:
             continue
@@ -230,16 +294,19 @@ def main():
             examples.append(example(text, ei, q, q_end))
             if len(examples) >= C.MAX_EXAMPLES:
                 break
-        # Sadece şık olarak geçtiyse: sorunun gövdesini göster
-        if not examples:
+        # Kelime bir sorunun doğru cevabıysa: boşluğu doldurulmuş soru cümlesi de örnek olabilir
+        if len(examples) < C.MAX_EXAMPLES:
             for ei, si, form in occ[lemma]:
-                sents = docs[ei]["sentences"]
-                for j in range(si - 1, max(-1, si - 8), -1):
-                    if sents[j][1] == "text" and "----" in sents[j][2]:
-                        examples.append(example(sents[j][2], ei, sents[j][3], None, stem=True))
+                if ei in used_exams:
+                    continue
+                filled = answer_sentence(docs[ei], si)
+                if filled and filled not in seen:
+                    seen.add(filled); used_exams.add(ei)
+                    examples.append(example(filled, ei, docs[ei]["sentences"][si][3], None))
+                    if len(examples) >= C.MAX_EXAMPLES:
                         break
-                if examples:
-                    break
+        if not examples:
+            no_example += 1
 
         words.append({
             "w": lemma,
@@ -279,6 +346,7 @@ def main():
     print(f"Kelime: {len(words)}  (çok temel olduğu için elenen: {dropped_basic})")
     print(f"Anlam kapsaması: {covered}/{len(words)} = %{100 * covered / max(1, len(words)):.1f}"
           f"  (Wiktionary yedeğinden: {from_wikt}; eksikler: data/missing_meanings.txt)")
+    print(f"Örnek cümlesi olmayan kelime: {no_example}")
     print(f"Çıktı: docs/data/words.json ({size:.0f} KB), sürüm {version}, {time.time() - t0:.1f} sn")
 
 

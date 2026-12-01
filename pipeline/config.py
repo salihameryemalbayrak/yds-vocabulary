@@ -11,7 +11,7 @@ OVERRIDES_FILE = DATA_DIR / "overrides.json"
 OUT_DIR = ROOT / "docs" / "data"
 
 # Kod değişip önbelleğin geçersiz olması gerektiğinde artır.
-PIPELINE_VERSION = 5
+PIPELINE_VERSION = 7
 
 # "Çok temel kelime" filtresi kaldırıldı (kullanıcı kararı): hiçbir kelime yaygınlığı yüzünden elenmez.
 # Tekrar açmak için bir Zipf değeri verin (ör. 5.3 → people, make, child elenir).

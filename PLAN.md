@@ -61,6 +61,8 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ Test: görünmez Chrome'da 30 otomatik kontrol (eski veriden geçiş, Study akışı ve aralıklar, Undo, kelime sayfası tablosu, basılı tutma, Progress, ayarlar) — hepsi geçti
 
 - ✅ Örnek cümlelerdeki (I)…(V) işaretleri temizlendi (636 örnek; kullanıcı isteği)
+- ✅ **Yarım örnek cümleler temizlendi (kullanıcı isteği):** örnek ancak büyük harfle başlayıp nokta/ünlemle biten, boşluksuz, soru kalıbı olmayan tam cümle olabilir (3.899 yarım cümle elendi). Boşluklu soru cümleleri cevap anahtarındaki DOĞRU şıkla doldurularak tam cümleye çevrilir (kelime sorusu, cümle tamamlama, iki boşluklu dil bilgisi). Sonuç: 11.189 tam cümle; 1.061 nadir kelimenin örneği yok (3+ sınavda geçenlerden 51)
+- ✅ Hata düzeltmeleri: cevap anahtarı yeni işlenen PDF'te de okunuyor (sayı/yazı anahtar farkı); "(V) Similarly" gibi işaretli cümle başları artık özel isim sanılmıyor (PIPELINE_VERSION 7)
 - ✅ Liste sıralama adları: "In most exams" (kaç sınavda geçtiği) / "Most occurrences" (toplam geçiş); "18/18 exams" → "18 exams"
 - ✅ Kelime sayfasından "Press and hold…" ve "Other meanings" yazıları kaldırıldı (kullanıcı isteği)
 - ✅ Hata kutusu: bir hata olursa ekranda kırmızı kutuda gösterilir (sürüm + sayfa + tarayıcı bilgisiyle); Settings'te "App v3"
