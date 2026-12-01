@@ -14,6 +14,9 @@ def nlp():
 
 
 WORD_OK = re.compile(r"^[a-z][a-z\-]*[a-z]$")
+# spaCy türü -> bizim tür adımız. Bağlaçlar ve edatlar da toplanır (YDS'de ayrı soru tipi).
+POS_MAP = {"NOUN": "NOUN", "VERB": "VERB", "ADJ": "ADJ", "ADV": "ADV", "PROPN": "PROPN",
+           "SCONJ": "CONJ", "CCONJ": "CONJ", "ADP": "PREP"}
 
 
 def analyse(segments):
@@ -28,13 +31,15 @@ def analyse(segments):
             idx = len(sentences)
             sentences.append([page, kind, sent.text.strip(), q, q_end])
             for t in sent:
-                if t.pos_ not in ("NOUN", "VERB", "ADJ", "ADV", "PROPN"):
+                pos = POS_MAP.get(t.pos_)
+                if not pos:
                     continue
                 lemma = t.lemma_.lower()
                 form = t.text.lower()
-                if not WORD_OK.match(lemma) or len(lemma) < 3:
+                min_len = 2 if pos in ("CONJ", "PREP") else 3   # as, if, or, so, of, by...
+                if not WORD_OK.match(lemma) or len(lemma) < min_len:
                     continue
                 # Cümle ortasında büyük harfle başlayan kelimeler büyük ihtimalle özel isim
                 proper = t.pos_ == "PROPN" or (t.text[:1].isupper() and t.i != sent.start)
-                tokens.append([lemma, "PROPN" if proper else t.pos_, form, idx])
+                tokens.append([lemma, "PROPN" if proper else pos, form, idx])
     return sentences, tokens

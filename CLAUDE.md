@@ -17,10 +17,10 @@
 ```
 Çıkmışlar/        PDF'ler (girdi; yeni PDF buraya atılır), adlar: '2021 YDS-1.pdf'
 pipeline/         Python işleme hattı
-  config.py       yollar ve ayarlar (BASIC_ZIPF eşiği, PIPELINE_VERSION)
+  config.py       yollar ve ayarlar (BASIC_ZIPF = None → yaygın kelime filtresi kapalı, PIPELINE_VERSION)
   extract.py      PDF -> metin parçaları + soru numarası (satır koordinatlarından, iki sütun),
                   sınav adı (cevap anahtarı sayfasından), cevaplar
-  nlp.py          spaCy ile cümle bölme + lemma
+  nlp.py          spaCy ile cümle bölme + lemma; isim/fiil/sıfat/zarf + bağlaç (CONJ) + edat (PREP)
   dictionary.py   FreeDict eng-tur -> data/dict_en_tr.json; lookup() kök/yazım yedekleri
   meanings.py     iki sözlüğün karşılıklarını puanlayıp sıralar (ana + diğer anlamlar)
   wiktionary.py   yedek sözlük: kaikki.org Türkçe girdilerinden ters indeks -> data/dict_wikt_en_tr.json
@@ -29,6 +29,7 @@ pipeline/         Python işleme hattı
   build.py        ana komut: önce adlandırma, sonra önbellekli işleme, docs/data/words.json üretir
 data/             sözlükler, önbellek (cache/), overrides.json (kullanıcının anlam düzeltmesi / hariç tutma),
                   curated.json (sık kelimeler için elle yazılmış anlamlar, 'ana | diğer' biçimi),
+                  phrases.json (çok kelimeli bağlaç/kalıplar + anlamları; build bunları metinde arar),
                   exams.json (sınav adı düzeltme, opsiyonel), missing_meanings.txt (rapor)
 docs/             GitHub Pages'te yayınlanan web uygulaması (saf HTML/JS, derleme yok)
   index.html, style.css, manifest.json, sw.js (çevrimdışı), icons/
@@ -57,7 +58,7 @@ python3 -m http.server -d docs              # uygulamayı yerelde dene (?day=3 �
 
 ## Notlar
 - PDF'lerin hepsinde metin katmanı var (OCR gerekmiyor). Sınav bilgisi kapaktan okunur (tarih, YDS/N ya da İlkbahar=1/Sonbahar=2); kapakta numara yoksa cevap anahtarı sayfasına bakılır (ör. 2020 Eylül = YDS/1). Yanlışsa `data/exams.json` ile (dosya adına göre) düzeltilir.
-- `PIPELINE_VERSION` artırılırsa tüm PDF'ler yeniden işlenir (şu an 4).
+- `PIPELINE_VERSION` artırılırsa tüm PDF'ler yeniden işlenir (şu an 5).
 - words.json kelime alanları: `w` kelime, `p` tür, `m` anlamlar, `c` geçiş, `o` şıkta geçiş, `e` sınavlar, `a` sınav başına soru numaraları `[[sınav, [5, [47,50], ...]]]` ([ilk,son] = parça), `x` örnekler `{t, e, q, q2?, s?}` (uygulamada örneklerin etiketi gösterilmez), `r` sıklık sırası, `f` biçimler, `z` Zipf.
 - Kelime durumları yalnızca **Known / Unknown** (kullanıcı kararı); aralıklı tekrar yok.
 - YDS düzeni varsayımı: soru 17–26 boşluk doldurma paragrafları (5'er soru), 43–62 okuma parçaları (4'er soru).

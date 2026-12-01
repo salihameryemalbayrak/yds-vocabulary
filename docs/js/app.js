@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v5";
+const APP_VERSION = "v6";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -24,7 +24,7 @@ const save = () => Store.save(state);
 
 // ---------- Helpers ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const POS = { noun: "noun", verb: "verb", adj: "adjective", adv: "adverb" };
+const POS = { noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", conj: "conjunction", prep: "preposition", phrase: "phrase" };
 
 const isKnown = (w) => !!(state.cards[w] && state.cards[w].known);
 const statusOf = (w) => (isKnown(w) ? "known" : "unknown");

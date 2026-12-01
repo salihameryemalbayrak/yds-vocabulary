@@ -20,7 +20,10 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ Örneklerde sayfa yerine **sınav adı + soru numarası** (kullanıcı isteği): satır koordinatlarıyla numara eşleme; 18 sınavda 80/80 soru eşlendi. Okuma/boşluk doldurma parçaları aralıkla gösterilir ("Soru 43–46, okuma parçası"), yalnızca şıkta geçen kelimeler "(şıklarda geçti)". Bilinen istisna: 2018 YDS/3'te 55–58 parçası 54'e bağlanıyor
 - ✅ `dictionary.py`: FreeDict eng-tur (33.626 kelime), etiket ve İngilizce deyim temizliği; zarf (-ly) ve türetilmiş isim (deterioration → deteriorate) için kök yedeği
 - ✅ `build.py`: önbellekli işleme (2. çalıştırma 0,3 sn), filtreler, sayım, örnek cümle seçimi → `docs/data/words.json` (6.445 kelime)
-- ✅ Temel kelime eşiği 5.3'e indirildi; `data/overrides.json` ile soru kalıbı kelimeleri (passage, paragraph...) hariç
+- ✅ ~~Temel kelime eşiği~~ → **kaldırıldı (kullanıcı kararı)**: people, make, however, rather gibi 317 yaygın kelime de listede
+- ✅ **Bağlaçlar ve edatlar eklendi (kullanıcı isteği):** because, although, whereas, unless, despite, during, throughout, due… (31 bağlaç, 55 edat)
+- ✅ **Çok kelimeli kalıplar (kullanıcı isteği):** `data/phrases.json` (~95 kalıp + Türkçe anlam: in spite of, as long as, provided that, on the other hand…); build cümlelerde ve şıklarda arar, ayrı kelime olarak ekler (81'i sınavlarda bulundu). Yeni kalıp = JSON'a bir satır
+- ✅ Yeni gelen yüksek sıralı kelimeler + tüm bağlaç/edatlar için elle anlam (curated.json toplam ~790 kelime)
 - ✅ Anlam kapsaması **%94** (6.059/6.443): FreeDict + Wiktionary yedeği (`wiktionary.py`, ters indeks, 735 KB) + İngiliz yazımı/-ing/-ed/-ly kök kuralları + 48 elle anlam (`overrides.json`). **En az 3 sınavda geçen kelimelerin %100'ünün anlamı var**; kalan 384 eksik nadir kelime (uygulamada elle eklenebilir)
 
 - ✅ Anlam sıralaması (`meanings.py`): sözlük sırası + sözcük türü uyumu (fiilde -mek/-mak) + iki sözlük uyuşması; bozuk/eski/çok genel karşılıklar geri düşer. Ana anlam (≤4) + "diğer anlamlar" (≤4)

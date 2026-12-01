@@ -164,6 +164,24 @@ def main():
                 opt_count[lemma] += 1
             occ[lemma].append((ei, si, form))
 
+    # 2b) Çok kelimeli kalıplar (data/phrases.json): cümlelerde ve şıklarda ara
+    phrases = {k.lower(): v for k, v in load_json(C.DATA_DIR / "phrases.json", {}).items() if not k.startswith("_")}
+    phrase_re = {ph: re.compile(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])") for ph in phrases}
+    for ei, d in enumerate(docs):
+        for si, (_, kind, text, _, _) in enumerate(d["sentences"]):
+            low = text.lower().replace("’", "'")
+            for ph, rx in phrase_re.items():
+                n = len(rx.findall(low))
+                if not n:
+                    continue
+                count[ph] += n
+                pos[ph]["PHRASE"] += n
+                forms[ph][ph] += n
+                in_exams[ph].add(ei)
+                if kind == "option":
+                    opt_count[ph] += n
+                occ[ph].append((ei, si, ph))
+
     # 3) Filtrele, anlam ekle, örnek seç
     dic = load_dict()
     wikt = {k: [v] for k, v in wiktionary.load().items()}  # aynı biçime çevir
@@ -174,17 +192,21 @@ def main():
             continue
         if propn[lemma] > c:  # çoğunlukla özel isim olarak geçiyor
             continue
-        z = zipf_frequency(lemma, "en")
-        if z >= C.BASIC_ZIPF:
+        is_phrase = lemma in phrases
+        z = 0.0 if is_phrase else zipf_frequency(lemma, "en")
+        if C.BASIC_ZIPF and not is_phrase and z >= C.BASIC_ZIPF:
             dropped_basic += 1
             continue
         fs = [f for f, _ in forms[lemma].most_common()]
-        fd = lookup(dic, lemma, fs)
-        wk = lookup(wikt, lemma, fs)
-        from_wikt += bool(wk and not fd)
-        meaning = rank(pos[lemma].most_common(1)[0][0].lower(), fd, wk)
-        if z == 0 and not meaning:  # bozuk/var olmayan kelime
-            continue
+        if is_phrase:
+            meaning = parse_meaning(phrases[lemma])
+        else:
+            fd = lookup(dic, lemma, fs)
+            wk = lookup(wikt, lemma, fs)
+            from_wikt += bool(wk and not fd)
+            meaning = rank(pos[lemma].most_common(1)[0][0].lower(), fd, wk)
+            if z == 0 and not meaning:  # bozuk/var olmayan kelime
+                continue
         if lemma in user_meanings:          # 1) kullanıcının düzeltmesi
             meaning = parse_meaning(user_meanings[lemma])
         elif lemma in curated:              # 2) elle yazılmış YDS anlamları
