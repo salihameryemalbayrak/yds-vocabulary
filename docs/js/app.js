@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v17";
+const APP_VERSION = "v18";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -265,7 +265,6 @@ function renderWord(w) {
   const chips = (group, cls, gi) => group.map((t, ti) => `<span class="meaning ${cls}" data-g="${gi}" data-t="${ti}">${esc(t)}</span>`).join("");
   const examples = e.x.length ? e.x.map((x) => `<div class="example">${highlight(x.t, e)}</div>`).join("")
     : `<p class="muted">No example sentence.</p>`;
-  const refs = (e.a || []).map(([ei, rs]) => `<tr><th>${esc(examLabel(ei))}</th><td>${rs.map(refText).join(", ")}</td></tr>`).join("");
   $view.innerHTML = `
     <a href="#/words" class="backbtn" aria-label="Back to words"><span>←</span> Words</a>
     <div class="word-title">${esc(e.w)}</div>
@@ -287,9 +286,8 @@ function renderWord(w) {
     <h2>Examples</h2>
     ${examples}
 
-    <h2>In the exams</h2>
-    <p class="muted small">Appears in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}, ${e.c} time${e.c === 1 ? "" : "s"}${e.o ? ` (${e.o} times as an answer option)` : ""}.</p>
-    <table class="refs">${refs}</table>`;
+    ${examsBlock(e)}`;
+  bindExamsToggles($view);
 
   // Delete a meaning: press and hold -> confirm -> undo toast
   $view.querySelectorAll(".meaning").forEach((el) => onLongPress(el, () => {
@@ -376,14 +374,32 @@ function rangeSelect(id, value, withUnknown) {
   }).join("")}</select>`;
 }
 
+// "In the exams" table, hidden until the user taps "Show in the exams"
+function examsBlock(e) {
+  const refs = (e.a || []).map(([ei, rs]) => `<tr><th>${esc(examLabel(ei))}</th><td>${rs.map(refText).join(", ")}</td></tr>`).join("");
+  return `<div class="examsblock">
+    <button class="togglebtn" type="button" data-exams aria-expanded="false">Show in the exams</button>
+    <div class="examsbody" hidden>
+      <p class="muted small">Appears in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}, ${e.c} time${e.c === 1 ? "" : "s"}${e.o ? ` (${e.o} times as an answer option)` : ""}.</p>
+      <table class="refs">${refs}</table>
+    </div></div>`;
+}
+function bindExamsToggles(root) {
+  root.querySelectorAll("[data-exams]").forEach((b) => (b.onclick = () => {
+    const body = b.nextElementSibling, open = body.hidden;
+    body.hidden = !open;
+    b.setAttribute("aria-expanded", String(open));
+    b.textContent = open ? "Hide in the exams" : "Show in the exams";
+  }));
+}
+
 function wordDetails(e) {
   const m = meaningsOf(e);
   const examples = e.x.length ? e.x.map((x) => `<div class="example">${highlight(x.t, e)}</div>`).join("") : "";
-  const refs = (e.a || []).map(([ei, rs]) => `<tr><th>${esc(examLabel(ei))}</th><td>${rs.map(refText).join(", ")}</td></tr>`).join("");
   return `<div class="meanings">${(m[0] || []).map((t) => `<span class="meaning">${esc(t)}</span>`).join("") || `<span class="muted">No meaning yet</span>`}</div>
     ${m[1]?.length ? `<div class="meanings">${m[1].map((t) => `<span class="meaning other">${esc(t)}</span>`).join("")}</div>` : ""}
     ${examples}
-    <table class="refs">${refs}</table>`;
+    ${examsBlock(e)}`;
 }
 
 function drawStudy() {
@@ -428,6 +444,7 @@ function drawStudy() {
       <button class="a-yes" id="yes">I know it</button>
     </div>`;
   bindStudyControls();
+  bindExamsToggles($view);
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
   document.getElementById("no").onclick = () => {
     q.shift(); q.splice(Math.min(5, q.length), 0, w); // comes back a few cards later

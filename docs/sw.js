@@ -1,5 +1,5 @@
 // Offline support. App files: cache first. Word list: network first (falls back to cache offline).
-const CACHE = "yds-v17";
+const CACHE = "yds-v18";
 const SHELL = ["./", "index.html", "style.css", "js/app.js", "js/days.js", "js/store.js", "manifest.json",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "data/words.json"];
 
