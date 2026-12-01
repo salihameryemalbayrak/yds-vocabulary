@@ -196,3 +196,13 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
   background: #ffebe9; color: #82071e; border: 1px solid #cf222e; position: relative; z-index: 50;
 }
 .errbox small { color: #6e7781; }
+
+.bigpct { font-size: 2.2rem; font-weight: 700; margin-bottom: 8px; }
+.stack.big { height: 22px; border-radius: 11px; }
+.flash .back .example { font-size: .95rem; }
+.flash .back .refs { margin-top: 10px; }
+/* Answer buttons stay reachable above the tab bar, even when details are long */
+.answer {
+  position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); z-index: 5;
+  background: var(--bg); padding-top: 8px;
+}

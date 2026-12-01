@@ -6,8 +6,7 @@ export const RANGES = [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 0]; // 0
 const DEFAULTS = () => ({
   cards: {},     // word -> {known: true, at: day}   (words not listed are "unknown")
   meanings: {},  // word -> edited meaning groups [[main...], [other...]]
-  log: {},       // "YYYY-MM-DD" -> {studied, known}
-  settings: { range: 100, order: "freq", showExample: true },
+  settings: { range: 100, order: "count", progressRange: 0 },
   dataVersion: null,
 });
 
@@ -17,10 +16,12 @@ function migrate(s) {
     if (!c || !c.known) delete s.cards[w];
     else s.cards[w] = { known: true, at: c.at ?? c.last ?? null };
   }
-  for (const [d, l] of Object.entries(s.log || {})) {
-    s.log[d] = { studied: l.studied ?? l.reviews ?? 0, known: l.known ?? 0 };
+  delete s.log; // daily statistics are no longer used
+  if (s.settings) {
+    delete s.settings.newPerDay;
+    delete s.settings.showExample;
+    if (s.settings.order === "freq") s.settings.order = "count";
   }
-  delete s.settings?.newPerDay;
   return s;
 }
 

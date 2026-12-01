@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v3";
+const APP_VERSION = "v4";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -13,15 +13,13 @@ window.addEventListener("error", (e) => showError(`${e.message} (${(e.filename |
 window.addEventListener("unhandledrejection", (e) => showError(e.reason && e.reason.stack ? e.reason.stack : e.reason));
 
 // ---------- State ----------
-const params = new URLSearchParams(location.search);
-const DAY_OFFSET = parseInt(params.get("day") || "0", 10) || 0; // testing: ?day=+3
 let DATA = null;          // {version, exams, words}
 let BY_WORD = new Map();  // word -> entry
+let BY_OCC = [];          // words sorted by total occurrences (used by Study and Progress)
 let state = Store.load();
 const $view = document.getElementById("view");
 
-const day = () => Days.today(DAY_OFFSET);
-const iso = () => Days.dayToISO(day());
+const iso = () => Days.dayToISO(Days.today());
 const save = () => Store.save(state);
 
 // ---------- Helpers ----------
@@ -39,17 +37,13 @@ function mainMeaning(entry, n = 3) {
 }
 function examLabel(i) { return DATA.exams[i] ? DATA.exams[i].label : "?"; }
 function rangeLabel(n) { return n ? `Top ${n}` : `All ${DATA.words.length}`; }
-function rangeWords(n) { return n ? DATA.words.slice(0, n) : DATA.words; }
+// Ranges (Top 100, Top 200 ...) are counted by total occurrences in the exams.
+function rangeWords(n) { return n ? BY_OCC.slice(0, n) : BY_OCC; }
 function refText(r) { return Array.isArray(r) ? `Q${r[0]}–${r[1]} (passage)` : `Q${r}`; }
 function highlight(text, entry) {
   const forms = [...new Set([entry.w, ...(entry.f || [])])].sort((a, b) => b.length - a.length);
   const re = new RegExp(`\\b(${forms.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "gi");
   return esc(text).replace(re, "<mark>$1</mark>");
-}
-function logToday(kind, n = 1) {
-  const k = iso();
-  state.log[k] = state.log[k] || { studied: 0, known: 0 };
-  state.log[k][kind] = Math.max(0, (state.log[k][kind] || 0) + n);
 }
 
 function toast(msg, action, ms = 5000) {
@@ -92,12 +86,11 @@ function onLongPress(el, fn, ms = 550) {
 // Mark a word known/unknown. Returns an undo function.
 function setKnown(w, known) {
   const prev = state.cards[w];
-  if (known) { state.cards[w] = { known: true, at: day() }; logToday("known"); }
+  if (known) state.cards[w] = { known: true, at: iso() };
   else delete state.cards[w];
   save();
   return () => {
     if (prev) state.cards[w] = prev; else delete state.cards[w];
-    if (known) logToday("known", -1);
     save();
   };
 }
@@ -272,7 +265,7 @@ function renderWord(w) {
 }
 
 // ---------- Study ----------
-// Cards = unknown words in the chosen range (top N by frequency).
+// Cards = unknown words in the chosen range, most occurrences first.
 // "I know it" -> Known (never shown again). "I don't know it" -> comes back a few cards later.
 let session = null;
 
@@ -287,27 +280,37 @@ function buildQueue(range) {
 function renderStudy() {
   const range = state.settings.range;
   if (!session || session.range !== range || session.order !== state.settings.order) {
-    session = { range, order: state.settings.order, queue: buildQueue(range), seen: 0, knownNow: 0, revealed: false };
+    session = { range, order: state.settings.order, queue: buildQueue(range), seen: 0, open: false };
   }
   session.queue = session.queue.filter((w) => !isKnown(w)); // marked known elsewhere meanwhile
   drawStudy();
 }
 
-function rangePicker() {
-  return `<select id="range" aria-label="Words to study">${Store.RANGES.map((n) => {
-    const ws = rangeWords(n), unk = ws.filter((e) => !isKnown(e.w)).length;
-    return `<option value="${n}" ${n === state.settings.range ? "selected" : ""}>${rangeLabel(n)} — ${unk} unknown</option>`;
+function rangeSelect(id, value, withUnknown) {
+  return `<select id="${id}" aria-label="Range">${Store.RANGES.map((n) => {
+    const extra = withUnknown ? ` — ${rangeWords(n).filter((e) => !isKnown(e.w)).length} unknown` : "";
+    return `<option value="${n}" ${n === value ? "selected" : ""}>${rangeLabel(n)}${extra}</option>`;
   }).join("")}</select>`;
+}
+
+function wordDetails(e) {
+  const m = meaningsOf(e);
+  const examples = e.x.length ? e.x.map((x) => `<div class="example">${highlight(x.t, e)}</div>`).join("") : "";
+  const refs = (e.a || []).map(([ei, rs]) => `<tr><th>${esc(examLabel(ei))}</th><td>${rs.map(refText).join(", ")}</td></tr>`).join("");
+  return `<div class="meanings">${(m[0] || []).map((t) => `<span class="meaning">${esc(t)}</span>`).join("") || `<span class="muted">No meaning yet</span>`}</div>
+    ${m[1]?.length ? `<div class="meanings">${m[1].map((t) => `<span class="meaning other">${esc(t)}</span>`).join("")}</div>` : ""}
+    ${examples}
+    <table class="refs">${refs}</table>`;
 }
 
 function drawStudy() {
   const q = session.queue;
-  const total = rangeWords(session.range).length;
-  const knownInRange = total - rangeWords(session.range).filter((e) => !isKnown(e.w)).length;
+  const all = rangeWords(session.range), total = all.length;
+  const knownInRange = all.filter((e) => isKnown(e.w)).length;
   const head = `<h1>Study</h1>
-    <div class="row">${rangePicker()}</div>
+    <div class="row">${rangeSelect("range", state.settings.range, true)}</div>
     <div class="progressline"><span style="width:${(100 * knownInRange / total).toFixed(1)}%"></span></div>
-    <div class="studybar"><span>${knownInRange} of ${total} known</span><span>${q.length} left · ${session.seen} seen</span></div>`;
+    <div class="studybar"><span>${knownInRange} of ${total} known</span><span>${q.length} left</span></div>`;
 
   if (!q.length) {
     const next = Store.RANGES.find((n) => (n === 0 || n > session.range) && rangeWords(n).some((e) => !isKnown(e.w)));
@@ -319,33 +322,27 @@ function drawStudy() {
     return;
   }
   const w = q[0], e = BY_WORD.get(w);
-  const ex = e.x[0];
-  const m = meaningsOf(e);
   $view.innerHTML = `${head}
     <div class="card flash">
-      <div class="muted small">#${e.r} by frequency</div>
+      <div class="muted small">${e.c} time${e.c === 1 ? "" : "s"} in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}</div>
       <div class="word-title">${esc(e.w)}</div>
       <div class="muted">${POS[e.p] || e.p}</div>
-      ${state.settings.showExample && ex ? `<div class="front-ex">${highlight(ex.t, e)}</div>` : ""}
-      ${session.revealed ? `<div class="back">
-          <div class="meanings">${(m[0] || []).map((t) => `<span class="meaning">${esc(t)}</span>`).join("") || `<span class="muted">No meaning yet</span>`}</div>
-          ${m[1]?.length ? `<div class="muted small">Also: ${esc(m[1].join(", "))}</div>` : ""}
-          <a class="small" href="#/word/${encodeURIComponent(w)}">Word details</a></div>`
-        : `<div><button class="linkbtn" id="show">Show meaning</button></div>`}
+      <div><button class="linkbtn" id="toggle" aria-expanded="${session.open}">${session.open ? "Hide meaning" : "Show meaning"}</button></div>
+      ${session.open ? `<div class="back">${wordDetails(e)}</div>` : ""}
     </div>
     <div class="answer">
       <button class="a-no" id="no">I don't know it</button>
       <button class="a-yes" id="yes">I know it</button>
     </div>`;
   bindRange();
-  document.getElementById("show")?.addEventListener("click", () => { session.revealed = true; drawStudy(); });
+  document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
   document.getElementById("no").onclick = () => {
     q.shift(); q.splice(Math.min(5, q.length), 0, w); // comes back a few cards later
-    session.seen++; session.revealed = false; logToday("studied"); save(); drawStudy();
+    session.seen++; session.open = false; drawStudy(); window.scrollTo(0, 0);
   };
   document.getElementById("yes").onclick = () => {
     q.shift(); const undo = setKnown(w, true);
-    session.seen++; session.revealed = false; logToday("studied"); save(); drawStudy();
+    session.seen++; session.open = false; drawStudy(); window.scrollTo(0, 0);
     toast(`"${w}" marked as known`, { label: "Undo", run: () => { undo(); q.unshift(w); drawStudy(); } });
   };
 }
@@ -356,43 +353,23 @@ function bindRange() {
 
 // ---------- Progress ----------
 function renderProgress() {
-  const n = DATA.words.length;
-  const known = DATA.words.filter((e) => isKnown(e.w)).length;
-  let streak = 0;
-  for (let d = day(); ; d--) {
-    const l = state.log[Days.dayToISO(d)];
-    if (l && (l.studied > 0 || l.known > 0)) streak++;
-    else if (d === day()) continue;
-    else break;
-  }
-  const t = state.log[iso()] || { studied: 0, known: 0 };
-  const days = Array.from({ length: 30 }, (_, i) => day() - 29 + i);
-  const vals = days.map((d) => (state.log[Days.dayToISO(d)] || {}).known || 0);
-  const max = Math.max(5, ...vals);
-  const bw = 100 / 30;
-  const bars = vals.map((v, i) => `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(100 - (v / max) * 92).toFixed(2)}" width="${(bw * 0.7).toFixed(2)}" height="${((v / max) * 92).toFixed(2)}" rx="0.6" fill="var(--accent)"><title>${Days.dayToISO(days[i])}: ${v} words marked known</title></rect>`).join("");
-
+  const n = state.settings.progressRange ?? 0;
+  const ws = rangeWords(n), total = ws.length;
+  const known = ws.filter((e) => isKnown(e.w)).length, unknown = total - known;
+  const pct = total ? (100 * known / total) : 0;
   $view.innerHTML = `
     <h1>Progress</h1>
-    <div class="stats">
-      <div class="stat"><b>${t.studied}</b><span>cards today</span></div>
-      <div class="stat"><b>${t.known}</b><span>new known today</span></div>
-      <div class="stat"><b>${streak}</b><span>day streak</span></div>
+    <div class="row">${rangeSelect("prange", n, false)}</div>
+    <div class="card" style="margin-top:12px">
+      <div class="bigpct">${pct.toFixed(1)}%</div>
+      <div class="stack big"><span class="s-known" style="width:${pct.toFixed(2)}%"></span></div>
+      <div class="legend">
+        <span><span class="dot s-known"></span> Known <b>${known}</b></span>
+        <span><span class="dot s-unknown"></span> Unknown <b>${unknown}</b></span>
+      </div>
     </div>
-    <h2>All ${n} words</h2>
-    <div class="stack"><span class="s-known" style="width:${(100 * known / n).toFixed(2)}%"></span></div>
-    <div class="legend"><span><span class="dot s-known"></span> Known ${known}</span><span><span class="dot s-unknown"></span> Unknown ${n - known}</span>
-      <span class="muted">${(100 * known / n).toFixed(1)}%</span></div>
-    <h2>By frequency</h2>
-    ${Store.RANGES.map((size) => {
-      const ws = rangeWords(size), k = ws.filter((e) => isKnown(e.w)).length;
-      return `<div class="band"><div class="row"><span>${rangeLabel(size)}</span>
-        <span class="muted">${k} / ${ws.length} known · ${Math.round(100 * k / ws.length)}%</span></div>
-        <div class="stack"><span class="s-known" style="width:${100 * k / ws.length}%"></span></div></div>`;
-    }).join("")}
-    <h2>Words marked known — last 30 days</h2>
-    <div class="card"><svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Words marked known per day, last 30 days">${bars}</svg>
-      <div class="row muted small" style="justify-content:space-between"><span>${Days.dayToISO(days[0]).slice(5)}</span><span>max ${Math.max(...vals)} / day</span><span>today</span></div></div>`;
+    <p class="muted small">Ranges count words by how many times they appear in the exams.</p>`;
+  document.getElementById("prange").onchange = (ev) => { state.settings.progressRange = +ev.target.value; save(); renderProgress(); };
 }
 
 // ---------- Settings ----------
@@ -409,9 +386,7 @@ function renderSettings() {
     <h1>Settings</h1>
     <div class="card">
       <div class="row"><label class="grow" for="ord">Card order</label>
-        <select id="ord"><option value="freq">Most frequent first</option><option value="shuffle">Shuffled</option></select></div>
-      <div class="row" style="margin-top:12px"><label class="grow" for="sx">Show an example sentence on the card</label>
-        <input type="checkbox" id="sx" ${state.settings.showExample ? "checked" : ""}></div>
+        <select id="ord"><option value="count">Most occurrences first</option><option value="shuffle">Shuffled</option></select></div>
     </div>
     <h2>Your meaning edits</h2>
     <div class="card">
@@ -426,11 +401,10 @@ function renderSettings() {
     </div>
     <h2>Danger zone</h2>
     <div class="card"><button class="btn danger" id="reset">Reset all progress…</button></div>
-    <p class="muted small">App ${APP_VERSION} · word list ${esc(DATA.version)} · built ${esc(DATA.generated)} · ${DATA.words.length} words from ${DATA.exams.length} exams${DAY_OFFSET ? ` · test day offset ${DAY_OFFSET > 0 ? "+" : ""}${DAY_OFFSET}` : ""}</p>`;
+    <p class="muted small">App ${APP_VERSION} · word list ${esc(DATA.version)} · built ${esc(DATA.generated)} · ${DATA.words.length} words from ${DATA.exams.length} exams</p>`;
 
   document.getElementById("ord").value = state.settings.order;
   document.getElementById("ord").onchange = (e) => { state.settings.order = e.target.value; save(); session = null; toast("Saved"); };
-  document.getElementById("sx").onchange = (e) => { state.settings.showExample = e.target.checked; save(); toast("Saved"); };
   document.getElementById("expm").onclick = () => {
     const meanings = {};
     for (const [w, groups] of Object.entries(state.meanings)) meanings[w] = groups.filter((g) => g.length).map((g) => g.join(", ")).join(" | ");
@@ -462,6 +436,7 @@ async function start() {
     return;
   }
   BY_WORD = new Map(DATA.words.map((e) => [e.w, e]));
+  BY_OCC = [...DATA.words].sort((a, b) => b.c - a.c || a.r - b.r);
   if (!Store.RANGES.includes(state.settings.range)) state.settings.range = 100;
   if (state.dataVersion && state.dataVersion !== DATA.version) toast("The word list has been updated.");
   state.dataVersion = DATA.version; save();

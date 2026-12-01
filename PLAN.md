@@ -33,11 +33,11 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 
 - ✅ Words: sıklık / geçiş sayısı / A–Z sıralama, arama (İngilizce kelime veya Türkçe anlam), durum / tür / sınav filtresi, sonsuz kaydırma
 - ✅ **Durumlar sadeleşti (kullanıcı isteği): yalnızca Known / Unknown.** New/Learning/Learned ve aralıklı tekrar kaldırıldı; eski ilerlemedeki Known'lar korunur
-- ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All; seçilen aralıktaki **bilinmeyen** kelimeler kart olarak gelir. "I know it" → Known (bir daha gelmez, Undo var); "I don't know it" → 5 kart sonra tekrar gelir. Aralık bitince "Continue with top N". Ayarlar: kart sırası (sıklık / karışık), kartta örnek cümle
+- ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All (**occurrence'a göre**); aralıktaki **bilinmeyen** kelimeler, **en çok geçenden başlayarak** kart olarak gelir. Kartta örnek yok; "Show meaning / Hide meaning" kartın içinde anlamları, örnekleri ve sınav/soru tablosunu açıp kapatır (ayrı "Word details" sayfasına gitmez). "I know it" → Known (Undo var); "I don't know it" → 5 kart sonra tekrar. Butonlar ekranın altına sabit. Ayar: kart sırası (most occurrences / shuffled)
 - ✅ Quick sort sekmesi kaldırıldı (yeni Study ile aynı işi yapıyordu)
 - ✅ Kelime detayı: anlamlar, en fazla 3 örnek cümle (**etiketsiz**), **"In the exams" tablosu: her sınav ve o sınavdaki tüm soru numaraları** (ör. "2014 YDS-2: Q16, Q51, Q51–54 (passage), Q76"). Veri: words.json `a` alanı
 - ✅ "I know it" listede, detayda ve kartta; hepsinde Undo
-- ✅ Progress: Known/Unknown dağılımı, her aralık için bilinen oranı, bugünkü kart ve yeni Known sayısı, seri, son 30 günde Known işaretlenen kelimeler grafiği
+- ✅ **Progress (kullanıcı isteği):** tek açılır menü (Top 100 … All) + tek bar + Known / Unknown sayıları. Günle ilgili her şey (seri, bugünkü sayılar, 30 gün grafiği) ve günlük kayıt kaldırıldı
 - ✅ **Anlam düzenleme (kullanıcı isteği):** anlam **basılı tutularak** silinir → "Delete this meaning?" onayı → Undo. × butonu YOK. "Add meaning", "Reset to dictionary", "edited" işareti
 - ✅ Anlam düzenlemelerini dışa aktar (Settings) → `pipeline/import_edits.py <dosya>` → `overrides.json` → build
 - ✅ JSON yedek dışa/içe aktarma, "Reset all progress" (onaylı)
@@ -48,7 +48,8 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ Kelime sayfasından "Press and hold…" ve "Other meanings" yazıları kaldırıldı (kullanıcı isteği)
 - ✅ Hata kutusu: bir hata olursa ekranda kırmızı kutuda gösterilir (sürüm + sayfa + tarayıcı bilgisiyle); Settings'te "App v3"
 - ✅ Service worker dosyaları her seferinde sunucuya sorar (eski/yeni dosya karışmasını önlemek için)
-- 🔄 **Telefonda Study ve Progress açılmıyor (kullanıcı bildirdi)** — bilgisayarda (eski veriyle de) üretilemedi; telefondan hata kutusu / sürüm bilgisi bekleniyor
+- 🔄 Telefonda (Safari) Study/Progress açılmıyor bildirimi — WebKit (Playwright, iPhone 13) ile canlı sitede ve eski veriyle denendi, hata üretilemedi; kullanıcıdan güncel durum bekleniyor
+- ✅ Testler artık hem Chrome hem WebKit'te (Safari motoru) çalışıyor: 23 kontrol, hepsi geçti
 
 ### 3. Yayın
 - ✅ `update.sh` (build + PDF kontrolü + commit + push), `.gitignore` (PDF'ler, .venv, önbellek, indirilen sözlükler hariç)
