@@ -47,7 +47,7 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ "I know it" listede, detayda ve kartta; hepsinde Undo
 - ✅ **Progress sekmesi kaldırıldı, ilerleme Study'nin üstünde (kullanıcı isteği):** seçili aralık için yüzde + tek bar + Known / Unknown. Günle ilgili her şey (seri, günlük sayılar, grafik, günlük kayıt) yok
 - ✅ **Sıralama seçimi (kullanıcı isteği):** Study'de aralığın yanında "Most frequent" (en çok sınavda) / "Most occurrences" (toplamda en çok). Aralıkları, kart sırasını ve ilerlemeyi belirler. Words listesinde de aynı adlar. Settings'te "Shuffle study cards" anahtarı
-- ✅ **Anlam düzenleme (kullanıcı isteği):** anlam **basılı tutularak** silinir → "Delete this meaning?" onayı → Undo. × butonu YOK. "Add meaning", "Reset to dictionary", "edited" işareti
+- ✅ **Anlam düzenleme (kullanıcı isteği):** anlam **basılı tutularak** silinir → "Delete this meaning?" onayı → Undo. × butonu YOK. küçük "+ Add meaning" butonu → pencere (yazı kutusu + Cancel / Add; kapanınca anlam listede görünür, kullanıcı isteği), "Reset to dictionary", "edited" işareti
 - ✅ Anlam düzenlemelerini dışa aktar (Settings) → `pipeline/import_edits.py <dosya>` → `overrides.json` → build
 - ✅ JSON yedek dışa/içe aktarma, "Reset all progress" (onaylı)
 - ✅ PWA: manifest, ikonlar, service worker (çevrimdışı)

@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v11";
+const APP_VERSION = "v12";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -272,11 +272,12 @@ function renderWord(w) {
 
     <div class="card">
       <div class="row"><b class="grow">Meaning</b>${isEdited(w) ? `<span class="pill">edited</span>` : ""}</div>
-      ${m.length && m[0].length ? `<div class="meanings">${chips(m[0], "", 0)}</div>` : `<p class="muted">No meaning yet — add one below.</p>`}
+      ${m.length && m[0].length ? `<div class="meanings">${chips(m[0], "", 0)}</div>` : `<p class="muted">No meaning yet.</p>`}
       ${m[1] && m[1].length ? `<div class="meanings">${chips(m[1], "other", 1)}</div>` : ""}
-      <form class="addrow" id="addf"><input type="text" id="addm" placeholder="Add a meaning (Turkish)" autocomplete="off">
-        <button class="btn primary" type="submit">Add</button></form>
-      ${isEdited(w) ? `<button class="linkbtn" id="reset">Reset to dictionary meanings</button>` : ""}
+      <div class="row" style="margin-top:6px">
+        <button class="btn small" id="addm">+ Add meaning</button>
+        ${isEdited(w) ? `<button class="linkbtn" id="reset">Reset to dictionary meanings</button>` : ""}
+      </div>
     </div>
 
     <button class="btn ${k ? "" : "primary"}" id="known">${k ? "✓ Known — mark as unknown" : "I know this word"}</button>
@@ -304,15 +305,29 @@ function renderWord(w) {
       } });
     });
   }));
-  document.getElementById("addf").onsubmit = (ev) => {
-    ev.preventDefault();
-    const v = document.getElementById("addm").value.trim();
-    if (!v) return;
-    const cur = meaningsOf(e).map((g) => [...g]);
-    if (!cur.length) cur.push([]);
-    if (!cur[0].includes(v)) cur[0].push(v);
-    state.meanings[w] = cur; save(); renderWord(w);
-    toast(`Added "${v}"`);
+  // Add a meaning: small button -> pop-up with a text field -> shows up in the meanings when closed
+  document.getElementById("addm").onclick = () => {
+    const m = document.getElementById("modal");
+    m.innerHTML = `<form class="box" id="addf" role="dialog" aria-modal="true" aria-label="Add a meaning">
+      <p><b>Add a meaning</b> for <b>${esc(e.w)}</b></p>
+      <input type="text" id="addv" placeholder="Turkish meaning" autocomplete="off" autocapitalize="off" enterkeyhint="done">
+      <div class="row" style="margin-top:14px"><button type="button" class="btn" data-x="cancel">Cancel</button>
+        <button type="submit" class="btn primary">Add</button></div></form>`;
+    m.hidden = false;
+    const close = () => { m.hidden = true; m.innerHTML = ""; };
+    const input = document.getElementById("addv");
+    input.focus();
+    m.onclick = (ev) => { if (ev.target === m || ev.target.dataset.x === "cancel") close(); };
+    document.getElementById("addf").onsubmit = (ev) => {
+      ev.preventDefault();
+      const v = input.value.trim();
+      if (!v) { input.focus(); return; }
+      const cur = meaningsOf(e).map((g) => [...g]);
+      if (!cur.length) cur.push([]);
+      if (!cur[0].includes(v)) cur[0].push(v);
+      state.meanings[w] = cur; save(); close(); renderWord(w);
+      toast(`Added "${v}"`);
+    };
   };
   document.getElementById("reset")?.addEventListener("click", () => {
     confirmBox("Discard your edits and use the dictionary meanings again?", "Reset", () => {
