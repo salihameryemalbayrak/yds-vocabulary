@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v10";
+const APP_VERSION = "v11";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -265,7 +265,7 @@ function renderWord(w) {
     : `<p class="muted">No example sentence.</p>`;
   const refs = (e.a || []).map(([ei, rs]) => `<tr><th>${esc(examLabel(ei))}</th><td>${rs.map(refText).join(", ")}</td></tr>`).join("");
   $view.innerHTML = `
-    <a href="#/words" class="small">‹ Words</a>
+    <a href="#/words" class="backbtn" aria-label="Back to words"><span>←</span> Words</a>
     <div class="word-title">${esc(e.w)}</div>
     <div class="row muted small"><span>${POS[e.p] || e.p}</span>·<span>#${e.r} by frequency</span>
       <span class="pill"><span class="dot s-${statusOf(w)}"></span>${STATUS_LABEL[statusOf(w)]}</span></div>

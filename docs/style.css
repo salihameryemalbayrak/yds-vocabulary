@@ -238,3 +238,30 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .pick { display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; }
 .pick input { width: 20px; height: 20px; accent-color: var(--accent); }
 .pick + .pick { border-top: 1px solid var(--line); }
+
+/* Softer answer buttons (easy on the eyes) */
+:root {
+  --no-bg: #f7e6e4; --no-fg: #8f2a22; --no-line: #e9c6c2;
+  --yes-bg: #e4f1e8; --yes-fg: #1f6338; --yes-line: #c3e0cc;
+}
+:root[data-theme="dark"] {
+  --no-bg: #2e1c1c; --no-fg: #f0b4ae; --no-line: #4a2a28;
+  --yes-bg: #18291f; --yes-fg: #a9d8b6; --yes-line: #284434;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --no-bg: #2e1c1c; --no-fg: #f0b4ae; --no-line: #4a2a28;
+    --yes-bg: #18291f; --yes-fg: #a9d8b6; --yes-line: #284434;
+  }
+}
+.answer .a-no { background: var(--no-bg); color: var(--no-fg); border: 1px solid var(--no-line); }
+.answer .a-yes { background: var(--yes-bg); color: var(--yes-fg); border: 1px solid var(--yes-line); }
+
+/* Back button on the word page */
+.backbtn {
+  display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px;
+  padding: 8px 14px 8px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--text); text-decoration: none; font-weight: 600; font-size: .95rem;
+}
+.backbtn span { color: var(--accent); font-size: 1.1rem; line-height: 1; }
+.backbtn:active { transform: scale(.97); }
