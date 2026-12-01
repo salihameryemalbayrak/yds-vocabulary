@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v13";
+const APP_VERSION = "v14";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -200,13 +200,14 @@ function renderWords() {
     <input type="search" id="q" placeholder="Search a word or a Turkish meaning" value="${esc(listUI.q)}" autocomplete="off" autocapitalize="off">
     <div class="seg" id="seg">${["all", "unknown", "known"].map((s) =>
       `<button data-s="${s}" class="${listUI.status === s ? "on" : ""}">${s === "all" ? "All" : STATUS_LABEL[s]} ${counts[s]}</button>`).join("")}</div>
-    <div class="row">
-      <select id="sort" aria-label="Sort">
-        ${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}
-      </select>
-      <select id="pos" aria-label="Part of speech"><option value="">All types</option>
-        ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-      <button class="selectbtn" id="exams" type="button" aria-haspopup="dialog">${esc(examsLabel())} ▾</button>
+    <div class="controls two">
+      <label class="field"><span>Type</span>
+        <select id="pos" class="ctl"><option value="">All types</option>
+        ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="field"><span>Exams</span>
+        <button class="ctl" id="exams" type="button" aria-haspopup="dialog">${esc(examsLabel())}</button></div>
+      <label class="field wide"><span>Sort</span>
+        <select id="sort" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
     </div>
     <p class="muted small" id="cnt"></p>
     <ul class="list" id="list"></ul>
@@ -280,7 +281,7 @@ function renderWord(w) {
       </div>
     </div>
 
-    <button class="btn ${k ? "" : "knownbtn"}" id="known">${k ? "✓ Known — mark as unknown" : "I know this word"}</button>
+    <button class="btn ${k ? "unknownbtn" : "knownbtn"}" id="known">${k ? "Mark as unknown" : "I know this word"}</button>
 
     <h2>Examples</h2>
     ${examples}
@@ -368,7 +369,7 @@ function renderStudy() {
 }
 
 function rangeSelect(id, value, withUnknown) {
-  return `<select id="${id}" aria-label="Range">${availableRanges().map((n) => {
+  return `<select id="${id}" class="ctl">${availableRanges().map((n) => {
     const extra = withUnknown ? ` — ${rangeWords(n).filter((e) => !isKnown(e.w)).length} unknown` : "";
     return `<option value="${n}" ${n === value ? "selected" : ""}>${rangeLabel(n)}${extra}</option>`;
   }).join("")}</select>`;
@@ -390,10 +391,12 @@ function drawStudy() {
   const knownInRange = all.filter((e) => isKnown(e.w)).length;
   const pct = total ? 100 * knownInRange / total : 0;
   const head = `<h1>Study</h1>
-    <div class="studyctl">
-      <select id="type" class="span2" aria-label="Word type"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select>
-      ${rangeSelect("range", effectiveRange(), false)}
-      <select id="rank" aria-label="Ranking">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <div class="controls two">
+      <label class="field"><span>Type</span>
+        <select id="type" class="ctl"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label class="field"><span>Range</span>${rangeSelect("range", effectiveRange(), false)}</label>
+      <label class="field wide"><span>Order</span>
+        <select id="rank" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select></label>
     </div>
     <div class="progress">
       <div class="row"><b class="pct">${pct.toFixed(1)}%</b>

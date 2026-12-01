@@ -39,6 +39,8 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All (seçilen sıralamaya göre); aralıktaki **bilinmeyen** kelimeler bu sırayla kart olarak gelir. Kartta örnek yok; "Show meaning / Hide meaning" kartın içinde anlamları, örnekleri ve sınav/soru tablosunu açıp kapatır (ayrı "Word details" sayfasına gitmez). "I know it" → Known (Undo var); "I don't know it" → 5 kart sonra tekrar. Butonlar ekranın altına sabit.
 - ✅ Quick sort sekmesi kaldırıldı (yeni Study ile aynı işi yapıyordu)
 - ✅ **Çoklu sınav seçimi (kullanıcı isteği):** Words'te sınav filtresi artık onay kutulu pencere: All exams / tek sınav / birkaç sınav (seçilenlerden herhangi birinde geçen kelimeler)
+- ✅ Filtre/seçenek kutuları yeniden tasarlandı (kullanıcı isteği): hepsi aynı boyutta, üstte küçük başlık (Type / Exams / Sort, Type / Range / Order), özel ok; kısa olanlar yan yana, Sort/Order tam genişlikte
+- ✅ Kelime sayfası: "I know this word" yumuşak yeşil, Known iken "Mark as unknown" yumuşak kırmızı; "+ Add meaning" kesikli çerçeve
 - ✅ Study butonları yumuşak tonlara çevrildi (canlı kırmızı/yeşil göz yoruyordu); kelime sayfasında belirgin "← Words" geri butonu (kullanıcı isteği)
 - ✅ **Tema (kullanıcı isteği):** Settings → Theme: System / Light / Dark (seçim açılışta uygulanır, beyaz parlama yok)
 - ✅ **Ters sıralama (kullanıcı isteği):** Words ve Study'de 6 seçenek: Most / Least frequent, Most / Fewest occurrences, A–Z / Z–A (ör. en nadir kelime başta)
