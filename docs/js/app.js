@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v23";
+const APP_VERSION = "v24";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {

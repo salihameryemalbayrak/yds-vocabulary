@@ -152,7 +152,7 @@ try{
   doc=await open("#/settings");
   doc.querySelector('#theme [data-t="system"]').click(); await sleep(100); doc=f.contentDocument;
   ok("System theme", !doc.documentElement.dataset.theme);
-  ok("App v23", doc.body.textContent.includes("App v23"));
+  ok("App v24", doc.body.textContent.includes("App v24"));
 
   // --- Words list ---
   doc=await open("#/words");

@@ -13,7 +13,7 @@
 - `Çıkmışlar/` içindeki PDF'ler **asla** git'e eklenmez/yayınlanmaz (`.gitignore` + `update.sh` kontrolü).
 - Uygulamada geri dönüşü zor işlemler: basılı tutma + onay penceresi; tek dokunuşla silme yok. **Hiçbir yerde Undo yok** (kullanıcı kararı; bildirimlerde geri al butonu ekleme).
 - Renkler yumuşak/göz yormayan tonlarda (kullanıcı canlı kırmızı/yeşil istemedi). "Show meaning" gibi yardımcı butonlar küçük ve sakin; kelimenin önüne geçmez.
-- Her değişiklikten sonra: `APP_VERSION` (`docs/js/app.js`) ve `CACHE` (`docs/sw.js`) birlikte artırılır (şu an **v23**), testler çalıştırılır, PLAN.md güncellenir.
+- Her değişiklikten sonra: `APP_VERSION` (`docs/js/app.js`) ve `CACHE` (`docs/sw.js`) birlikte artırılır (şu an **v24**), testler çalıştırılır, PLAN.md güncellenir.
 
 ## Kullanıcının verdiği kalıcı kararlar
 - Durumlar yalnızca **Known / Unknown**. Known'un içinde **güç** 1–3 (●○○/●●○/●●●), Unknown'un içinde **New / Passed n×**. Ayrı kategori yok; aralıklı tekrar (SRS) yok, günlük istatistik/seri/grafik yok.
@@ -46,6 +46,7 @@ data/             curated.json (~790 elle yazılmış YDS anlamı, 'ana | diğer
                   cache/ ve dict_*.json (gitignore, yeniden üretilebilir)
 docs/             GitHub Pages uygulaması (saf HTML/CSS/JS, derleme yok)
   index.html      tema bayrağı açılışta uygulanır; sekmeler: Words / Study / Settings
+  icons/          pembe ikon (icon-v2.svg + PNG'ler). İkon değişirse dosya adını değiştir (iOS önbelleği)
   js/app.js       tüm ekranlar ve mantık (routes, pickMany, buildQueue, drawStudy, renderWord…)
   js/store.js     localStorage "yds-vocab-v1" + migrate() (eski sürüm verilerini dönüştürür)
   js/days.js      tarih yardımcıları

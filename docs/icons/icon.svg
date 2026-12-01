@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="0" fill="#1f6feb"/>
-  <rect x="96" y="132" width="320" height="248" rx="28" fill="#ffffff"/>
-  <rect x="124" y="104" width="264" height="40" rx="14" fill="#a8c8ff"/>
-  <text x="256" y="292" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="700" fill="#1f6feb">YDS</text>
-  <rect x="156" y="318" width="200" height="14" rx="7" fill="#d4a72c"/>
-</svg>
