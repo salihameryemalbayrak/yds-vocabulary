@@ -265,3 +265,12 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 }
 .backbtn span { color: var(--accent); font-size: 1.1rem; line-height: 1; }
 .backbtn:active { transform: scale(.97); }
+
+/* "+ Add meaning": an action, not a meaning chip */
+.addbtn {
+  background: transparent; color: var(--accent); border: 1.5px dashed var(--accent);
+  border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: .9rem; cursor: pointer;
+}
+.addbtn:active { transform: scale(.97); }
+/* "I know this word": same soft green as "I know it" in Study */
+.btn.knownbtn { background: var(--yes-bg); color: var(--yes-fg); border-color: var(--yes-line); font-weight: 600; }

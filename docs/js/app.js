@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v12";
+const APP_VERSION = "v13";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -275,12 +275,12 @@ function renderWord(w) {
       ${m.length && m[0].length ? `<div class="meanings">${chips(m[0], "", 0)}</div>` : `<p class="muted">No meaning yet.</p>`}
       ${m[1] && m[1].length ? `<div class="meanings">${chips(m[1], "other", 1)}</div>` : ""}
       <div class="row" style="margin-top:6px">
-        <button class="btn small" id="addm">+ Add meaning</button>
+        <button class="addbtn" id="addm">+ Add meaning</button>
         ${isEdited(w) ? `<button class="linkbtn" id="reset">Reset to dictionary meanings</button>` : ""}
       </div>
     </div>
 
-    <button class="btn ${k ? "" : "primary"}" id="known">${k ? "✓ Known — mark as unknown" : "I know this word"}</button>
+    <button class="btn ${k ? "" : "knownbtn"}" id="known">${k ? "✓ Known — mark as unknown" : "I know this word"}</button>
 
     <h2>Examples</h2>
     ${examples}
