@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v19";
+const APP_VERSION = "v20";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -38,6 +38,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const POS = { noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", conj: "conjunction", prep: "preposition", phrase: "phrase" };
 
 const isKnown = (w) => !!(state.cards[w] && state.cards[w].known);
+const passCount = (w) => (state.cards[w] && !state.cards[w].known && state.cards[w].passed) || 0;
 const statusOf = (w) => (isKnown(w) ? "known" : "unknown");
 const STATUS_LABEL = { known: "Known", unknown: "Unknown" };
 function meaningsOf(entry) { return state.meanings[entry.w] || entry.m; }
@@ -407,6 +408,7 @@ function drawStudy() {
   const all = rangeWords(session.range), total = all.length;
   const knownInRange = all.filter((e) => isKnown(e.w)).length;
   const pct = total ? 100 * knownInRange / total : 0;
+  const passedInRange = all.filter((e) => passCount(e.w) > 0).length;
   const head = `<h1>Study</h1>
     <div class="controls two">
       <div class="field"><span>Type</span>
@@ -419,6 +421,7 @@ function drawStudy() {
         <span><span class="dot s-known"></span> Known <b>${knownInRange}</b></span>
         <span><span class="dot s-unknown"></span> Unknown <b>${total - knownInRange}</b></span></div>
       <div class="stack"><span class="s-known" style="width:${pct.toFixed(2)}%"></span></div>
+      <div class="muted small unkbreak">${passedInRange} passed · ${total - knownInRange - passedInRange} new</div>
     </div>`;
 
   if (!q.length) {
@@ -433,6 +436,7 @@ function drawStudy() {
   const w = q[0], e = BY_WORD.get(w);
   $view.innerHTML = `${head}
     <div class="card flash">
+      <div>${passCount(w) ? `<span class="tag tag-passed">Passed ${passCount(w)}×</span>` : `<span class="tag tag-new">New</span>`}</div>
       <div class="muted small">${e.c} time${e.c === 1 ? "" : "s"} in ${e.e.length} exam${e.e.length === 1 ? "" : "s"}</div>
       <div class="word-title">${esc(e.w)}</div>
       <div class="muted">${POS[e.p] || e.p}</div>
@@ -447,6 +451,7 @@ function drawStudy() {
   bindExamsToggles($view);
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
   document.getElementById("no").onclick = () => {
+    state.cards[w] = { passed: passCount(w) + 1, last: iso() }; save(); // remembered: "Passed n×"
     q.shift(); q.splice(Math.min(5, q.length), 0, w); // comes back a few cards later
     session.seen++; session.open = false; drawStudy(); window.scrollTo(0, 0);
   };

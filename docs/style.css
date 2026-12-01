@@ -307,12 +307,18 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .togglebtn[aria-expanded="true"]::after { transform: rotate(180deg); }
 .examsbody { margin-top: 10px; }
 
-/* "Show meaning / Hide meaning" on the study card */
+/* "Show meaning / Hide meaning": small and quiet, the word stays the focus */
 .meaningbtn {
-  display: inline-flex; align-items: center; gap: 8px; margin-top: 14px;
-  background: var(--accent-soft); color: var(--accent); border: 1px solid transparent;
-  border-radius: 999px; padding: 10px 20px; font-weight: 600; font-size: 1rem; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 12px; font-weight: 500; font-size: .82rem; cursor: pointer;
 }
-.meaningbtn::after { content: "▾"; font-size: .85rem; transition: transform .15s; }
+.meaningbtn::after { content: "▾"; font-size: .7rem; transition: transform .15s; }
 .meaningbtn[aria-expanded="true"]::after { transform: rotate(180deg); }
 .meaningbtn:active { transform: scale(.97); }
+
+/* New / Passed tag on the study card */
+.tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; padding: 3px 9px; border-radius: 999px; margin-bottom: 6px; }
+.tag-new { background: var(--accent-soft); color: var(--accent); }
+.tag-passed { background: var(--no-bg); color: var(--no-fg); }
+.unkbreak { margin-top: 6px; text-align: right; }

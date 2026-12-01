@@ -4,7 +4,7 @@ const KEY = "yds-vocab-v1";
 export const RANGES = [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 0]; // 0 = all words
 
 const DEFAULTS = () => ({
-  cards: {},     // word -> {known: true, at: day}   (words not listed are "unknown")
+  cards: {},     // word -> {known: true, at} | {passed: n, last}   (not listed = never seen)
   meanings: {},  // word -> edited meaning groups [[main...], [other...]]
   // rank: "freq" = most frequent (in the most exams), "count" = most occurrences in total
   // rank = study card order, listSort = Words list order (both set in Settings); types [] = all word types
@@ -15,8 +15,10 @@ const DEFAULTS = () => ({
 // Older versions had spaced-repetition cards and other log fields: keep only "known".
 function migrate(s) {
   for (const [w, c] of Object.entries(s.cards || {})) {
-    if (!c || !c.known) delete s.cards[w];
-    else s.cards[w] = { known: true, at: c.at ?? c.last ?? null };
+    // Keep known words and words passed in Study (passed = how many times "Pass" was pressed)
+    if (c && c.known) s.cards[w] = { known: true, at: c.at ?? c.last ?? null };
+    else if (c && c.passed > 0) s.cards[w] = { passed: c.passed, last: c.last ?? null };
+    else delete s.cards[w];
   }
   delete s.log; // daily statistics are no longer used
   if (s.settings) {
