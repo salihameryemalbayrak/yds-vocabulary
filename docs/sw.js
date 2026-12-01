@@ -1,6 +1,6 @@
 // Offline support. App files: cache first. Word list: network first (falls back to cache offline).
-const CACHE = "yds-v1";
-const SHELL = ["./", "index.html", "style.css", "js/app.js", "js/srs.js", "js/store.js", "manifest.json",
+const CACHE = "yds-v2";
+const SHELL = ["./", "index.html", "style.css", "js/app.js", "js/days.js", "js/store.js", "manifest.json",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "data/words.json"];
 
 self.addEventListener("install", (e) => {

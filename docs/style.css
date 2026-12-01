@@ -6,14 +6,10 @@
   --line: #d8dee4;
   --accent: #1f6feb;
   --accent-soft: #ddebff;
-  --new: #8c959f;
-  --learning: #d4a72c;
-  --learned: #2da44e;
-  --known: #1f6feb;
+  --unknown: #8c959f;
+  --known: #2da44e;
   --again: #cf222e;
-  --hard: #bc4c00;
   --good: #2da44e;
-  --easy: #1f6feb;
   --mark: #fff1a8;
   --radius: 12px;
   --nav-h: 60px;
@@ -28,14 +24,10 @@
     --line: #30363d;
     --accent: #4493f8;
     --accent-soft: #15294a;
-    --new: #6e7681;
-    --learning: #d29922;
-    --learned: #3fb950;
-    --known: #4493f8;
+    --unknown: #6e7681;
+    --known: #3fb950;
     --again: #f85149;
-    --hard: #db6d28;
     --good: #3fb950;
-    --easy: #4493f8;
     --mark: #5a4a00;
   }
 }
@@ -104,8 +96,7 @@ select { width: auto; }
   white-space: nowrap;
 }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.s-new { background: var(--new); } .s-learning { background: var(--learning); }
-.s-learned { background: var(--learned); } .s-known { background: var(--known); }
+.s-unknown { background: var(--unknown); } .s-known { background: var(--known); }
 mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
 
 /* Segmented control */
@@ -159,11 +150,17 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .flash .word-title { font-size: 2.3rem; }
 .flash .front-ex { color: var(--muted); margin-top: 14px; text-align: left; }
 .flash .back { text-align: left; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
-.grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-.grades button { border: none; border-radius: 10px; padding: 12px 4px; color: #fff; font-weight: 600; cursor: pointer; }
-.grades small { display: block; font-weight: 400; opacity: .9; font-size: .75rem; }
-.g-again { background: var(--again); } .g-hard { background: var(--hard); }
-.g-good { background: var(--good); } .g-easy { background: var(--easy); }
+.answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.answer button { border: none; border-radius: 12px; padding: 16px 6px; color: #fff; font-weight: 600; font-size: 1rem; cursor: pointer; }
+.answer button:active { transform: scale(.98); }
+.a-no { background: var(--again); } .a-yes { background: var(--good); }
+.progressline { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 10px 0 6px; }
+.progressline span { display: block; height: 100%; background: var(--known); }
+#range { width: 100%; }
+.refs { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.refs th { text-align: left; font-weight: 600; white-space: nowrap; padding: 6px 12px 6px 0; vertical-align: top; }
+.refs td { padding: 6px 0; color: var(--muted); }
+.refs tr + tr { border-top: 1px solid var(--line); }
 .linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; padding: 10px; font-size: .9rem; }
 
 /* Progress */

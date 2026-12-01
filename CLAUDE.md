@@ -32,9 +32,9 @@ data/             sözlükler, önbellek (cache/), overrides.json (kullanıcın�
                   exams.json (sınav adı düzeltme, opsiyonel), missing_meanings.txt (rapor)
 docs/             GitHub Pages'te yayınlanan web uygulaması (saf HTML/JS, derleme yok)
   index.html, style.css, manifest.json, sw.js (çevrimdışı), icons/
-  js/app.js       ekranlar: Words, word detail, Study, Quick sort, Progress, Settings
-  js/srs.js       aralıklı tekrar (adımlar 1-3-7-21-50-120-300 gün; ≥21 gün = Learned)
-  js/store.js     ilerleme + anlam düzenlemeleri localStorage'da ("yds-vocab-v1")
+  js/app.js       ekranlar: Words, word detail, Study, Progress, Settings
+  js/days.js      gün hesabı (?day=N ile test)
+  js/store.js     ilerleme (yalnızca Known kelimeler) + anlam düzenlemeleri localStorage'da ("yds-vocab-v1"), eski veriden geçiş
   data/words.json build çıktısı (her kelime bir satır)
 .venv/            Python sanal ortamı
 ```
@@ -58,5 +58,6 @@ python3 -m http.server -d docs              # uygulamayı yerelde dene (?day=3 �
 ## Notlar
 - PDF'lerin hepsinde metin katmanı var (OCR gerekmiyor). Sınav bilgisi kapaktan okunur (tarih, YDS/N ya da İlkbahar=1/Sonbahar=2); kapakta numara yoksa cevap anahtarı sayfasına bakılır (ör. 2020 Eylül = YDS/1). Yanlışsa `data/exams.json` ile (dosya adına göre) düzeltilir.
 - `PIPELINE_VERSION` artırılırsa tüm PDF'ler yeniden işlenir (şu an 4).
-- Örnek cümle biçimi (words.json `x`): `{t: metin, e: sınav sırası, q: soru no, q2: parça aralığı sonu (ops.), s: 1 = şıkta geçti (ops.)}`. Uygulamada sayfa numarası gösterilmez, soru numarası gösterilir.
+- words.json kelime alanları: `w` kelime, `p` tür, `m` anlamlar, `c` geçiş, `o` şıkta geçiş, `e` sınavlar, `a` sınav başına soru numaraları `[[sınav, [5, [47,50], ...]]]` ([ilk,son] = parça), `x` örnekler `{t, e, q, q2?, s?}` (uygulamada örneklerin etiketi gösterilmez), `r` sıklık sırası, `f` biçimler, `z` Zipf.
+- Kelime durumları yalnızca **Known / Unknown** (kullanıcı kararı); aralıklı tekrar yok.
 - YDS düzeni varsayımı: soru 17–26 boşluk doldurma paragrafları (5'er soru), 43–62 okuma parçaları (4'er soru).

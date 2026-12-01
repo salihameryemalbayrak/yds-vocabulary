@@ -87,6 +87,21 @@ def readable_json(payload) -> str:
     return "\n".join(lines) + "\n"
 
 
+def question_refs(docs, occurrences):
+    """Kelimenin geçtiği tüm sorular, sınav bazında: [[sınav, [5, [47, 50], 74]], ...]
+    Sayı = tek soru; [ilk, son] = okuma/boşluk doldurma parçası aralığı."""
+    per = defaultdict(set)
+    for ei, si, _ in occurrences:
+        _, _, _, q, q_end = docs[ei]["sentences"][si]
+        if q:
+            per[ei].add((q, q_end or 0))
+    out = []
+    for ei in sorted(per):
+        refs = sorted(per[ei])
+        out.append([ei, [[a, b] if b else a for a, b in refs]])
+    return out
+
+
 def good_example(text: str) -> bool:
     n = len(text.split())
     return 7 <= n <= 40 and "----" not in text and not text.endswith("?") and len(text) <= 260
@@ -206,6 +221,7 @@ def main():
             "c": c,
             "o": opt_count[lemma],
             "e": sorted(in_exams[lemma]),
+            "a": question_refs(docs, occ[lemma]),
             "z": round(z, 2),
             "f": fs[:6],
             "x": examples,

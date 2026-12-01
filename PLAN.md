@@ -29,18 +29,20 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ Kullanıcı kararı: passage/paragraph/dialogue vb. soru kalıbı kelimeleri listede kalacak (overrides.json'dan kullanıcı çıkardı)
 
 ### 2. Web uygulaması (`docs/`)
-> **Arayüz dili tamamen İngilizce** (kullanıcı İngilizcesini geliştirmek istiyor). Yalnızca kelime anlamları Türkçe. Durumlar: New / Learning / Learned / Known; kart butonları: Again / Hard / Good / Easy / I know this.
+> **Arayüz dili tamamen İngilizce** (kullanıcı İngilizcesini geliştirmek istiyor). Yalnızca kelime anlamları Türkçe.
 
 - ✅ Words: sıklık / geçiş sayısı / A–Z sıralama, arama (İngilizce kelime veya Türkçe anlam), durum / tür / sınav filtresi, sonsuz kaydırma
-- ✅ Kelime detayı: anlamlar, sınavlar, örnek cümleler (kelime vurgulu, "2017 YDS-2 · Question 3")
-- ✅ "I know it" (listede, detayda, kartta; hepsinde Undo) + Quick sort ekranı (I know it / Learn it / Undo)
-- ✅ Study: aralıklı tekrar (Again / Hard / Good / Easy, butonlarda sonraki aralık), günlük yeni kelime limiti, "Study 10 more"
-- ✅ Progress: durum dağılımı, Top 100/500/1000/2000 kapsaması, bugünkü tekrar, seri (streak), 30 günlük grafik
-- ✅ **Anlam düzenleme (kullanıcı isteği):** kelime detayında anlam **basılı tutularak** silinir → "Delete this meaning?" onayı → silindikten sonra birkaç saniye "Undo". × butonu YOK (yanlışlıkla silmeyi önlemek için). "Add meaning" kutusu, "Reset to dictionary", "edited" işareti. Düzenlemeler tarayıcıda saklanır
-- ✅ Anlam düzenlemelerini dışa aktar (Settings) → `pipeline/import_edits.py <dosya>` ile `overrides.json`'a ekle → build sonrası tüm cihazlarda kalıcı
-- ✅ JSON yedek dışa/içe aktarma (tüm ilerleme + düzenlemeler), "Reset all progress" (onaylı)
-- ✅ PWA: manifest, ikonlar, service worker (çevrimdışı; kelime listesi güncellenince otomatik yenilenir). Telefonda test yayından sonra
-- ✅ Test: görünmez Chrome'da 31 otomatik kontrol (aralıklı tekrar hesapları, kart akışı, ?day=1 ile ertesi gün, basılı tutma/onay/Undo, anlam ekleme/sıfırlama, liste/Quick sort/Progress) — hepsi geçti; telefon boyutunda ekran görüntüleri kontrol edildi
+- ✅ **Durumlar sadeleşti (kullanıcı isteği): yalnızca Known / Unknown.** New/Learning/Learned ve aralıklı tekrar kaldırıldı; eski ilerlemedeki Known'lar korunur
+- ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All; seçilen aralıktaki **bilinmeyen** kelimeler kart olarak gelir. "I know it" → Known (bir daha gelmez, Undo var); "I don't know it" → 5 kart sonra tekrar gelir. Aralık bitince "Continue with top N". Ayarlar: kart sırası (sıklık / karışık), kartta örnek cümle
+- ✅ Quick sort sekmesi kaldırıldı (yeni Study ile aynı işi yapıyordu)
+- ✅ Kelime detayı: anlamlar, en fazla 3 örnek cümle (**etiketsiz**), **"In the exams" tablosu: her sınav ve o sınavdaki tüm soru numaraları** (ör. "2014 YDS-2: Q16, Q51, Q51–54 (passage), Q76"). Veri: words.json `a` alanı
+- ✅ "I know it" listede, detayda ve kartta; hepsinde Undo
+- ✅ Progress: Known/Unknown dağılımı, her aralık için bilinen oranı, bugünkü kart ve yeni Known sayısı, seri, son 30 günde Known işaretlenen kelimeler grafiği
+- ✅ **Anlam düzenleme (kullanıcı isteği):** anlam **basılı tutularak** silinir → "Delete this meaning?" onayı → Undo. × butonu YOK. "Add meaning", "Reset to dictionary", "edited" işareti
+- ✅ Anlam düzenlemelerini dışa aktar (Settings) → `pipeline/import_edits.py <dosya>` → `overrides.json` → build
+- ✅ JSON yedek dışa/içe aktarma, "Reset all progress" (onaylı)
+- ✅ PWA: manifest, ikonlar, service worker (çevrimdışı)
+- ✅ Test: görünmez Chrome'da 30 otomatik kontrol (eski veriden geçiş, Study akışı ve aralıklar, Undo, kelime sayfası tablosu, basılı tutma, Progress, ayarlar) — hepsi geçti
 
 ### 3. Yayın
 - ✅ `update.sh` (build + PDF kontrolü + commit + push), `.gitignore` (PDF'ler, .venv, önbellek, indirilen sözlükler hariç)
