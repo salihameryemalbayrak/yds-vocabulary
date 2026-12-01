@@ -38,6 +38,11 @@ docs/             GitHub Pages'te yayınlanan web uygulaması (saf HTML/JS, derl
 .venv/            Python sanal ortamı
 ```
 
+## Yayın
+- GitHub: https://github.com/salihameryemalbayrak/yds-vocabulary (herkese açık)
+- Uygulama: https://salihameryemalbayrak.github.io/yds-vocabulary/ (Pages, `main` dalı, `/docs`)
+- Güncelleme: `./update.sh` (PDF yüklenmeye çalışılırsa durur)
+
 ## Komutlar
 ```bash
 .venv/bin/python pipeline/dictionary.py     # sözlüğü bir kez oluştur

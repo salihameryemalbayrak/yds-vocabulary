@@ -43,8 +43,8 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ Test: görünmez Chrome'da 31 otomatik kontrol (aralıklı tekrar hesapları, kart akışı, ?day=1 ile ertesi gün, basılı tutma/onay/Undo, anlam ekleme/sıfırlama, liste/Quick sort/Progress) — hepsi geçti; telefon boyutunda ekran görüntüleri kontrol edildi
 
 ### 3. Yayın
-- ⬜ `update.sh`, `.gitignore`
-- ⬜ GitHub repo + Pages (kullanıcı onayıyla)
+- ✅ `update.sh` (build + PDF kontrolü + commit + push), `.gitignore` (PDF'ler, .venv, önbellek, indirilen sözlükler hariç)
+- ✅ GitHub repo `yds-vocabulary` (herkese açık) + Pages (`main` /docs): https://salihameryemalbayrak.github.io/yds-vocabulary/
 - ⬜ Telefonda test
 
 ## Aralıklı tekrar nasıl çalışır?
