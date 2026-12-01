@@ -11,6 +11,7 @@
 - Uygulama Claude'a bağlı olmamalı: çalışma anında yapay zekâ/API çağrısı yok.
 - **Web uygulamasının arayüzü tamamen İngilizce** (buton, menü, mesaj); yalnızca kelime anlamları Türkçe. Kullanıcıyla sohbet Türkçe.
 - Silme gibi geri dönüşü zor işlemler uygulamada basılı tutma + onay + Undo ile yapılır; tek dokunuşla silme yok.
+- **Git commit mesajları İngilizce** yazılır (update.sh'nin otomatik mesajı dahil).
 
 ## Klasör yapısı
 ```

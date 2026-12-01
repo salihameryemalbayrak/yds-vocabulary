@@ -19,6 +19,6 @@ if git diff --cached --name-only | grep -qi '\.pdf$'; then
   git reset -q
   exit 1
 fi
-git commit -q -m "Kelime listesini güncelle ($(date '+%Y-%m-%d %H:%M'))"
+git commit -q -m "Update word list ($(date '+%Y-%m-%d %H:%M'))"
 git push -q
 echo "\nTamam. Birkaç dakika içinde uygulama güncellenir."
