@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v16";
+const APP_VERSION = "v17";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -65,7 +65,8 @@ function buildOrders() {
 }
 function ranked(rank = state.settings.rank) { return ORDERS[rank] || ORDERS.freq; }
 // Study works on one word type at a time if one is chosen (e.g. only verbs); ranges count within that type.
-function typedWords() { const t = state.settings.type; const ws = ranked(); return t ? ws.filter((e) => e.p === t) : ws; }
+function typedWords() { const ts = state.settings.types; const ws = ranked(); return ts.length ? ws.filter((e) => ts.includes(e.p)) : ws; }
+function typesLabel(ts) { return !ts.length ? "All types" : ts.length === 1 ? POS[ts[0]] : `${ts.length} types`; }
 function rangeWords(n) { const ws = typedWords(); return n ? ws.slice(0, n) : ws; }
 // Ranges that make sense for the current type: only "Top N" smaller than the number of words, then "All".
 function availableRanges() { const total = typedWords().length; return Store.RANGES.filter((n) => n === 0 || n < total); }
@@ -140,14 +141,16 @@ function route() {
 window.addEventListener("hashchange", route);
 
 // Exam picker: "All exams" + one checkbox per exam; several can be selected.
-function pickExams(onDone) {
+// Multi-select pop-up: "All …" on top + one checkbox per item. Nothing selected = all.
+// items: [[value, label]]; selected: array of values; onDone(newSelection)
+function pickMany(title, allLabel, items, selected, onDone) {
   const m = document.getElementById("modal");
-  let sel = new Set(listUI.exams);
+  let sel = new Set(selected);
   const draw = () => {
-    m.innerHTML = `<div class="box picker" role="dialog" aria-modal="true" aria-label="Choose exams">
-      <label class="pick all"><input type="checkbox" data-i="all" ${sel.size ? "" : "checked"}> <b>All exams</b></label>
-      <div class="picklist">${DATA.exams.map((x, i) => `<label class="pick"><input type="checkbox" data-i="${i}" ${sel.has(i) ? "checked" : ""}> ${esc(x.label)}</label>`).join("")}</div>
-      <div class="row"><span class="muted small grow">${sel.size ? `${sel.size} selected` : "All exams"}</span>
+    m.innerHTML = `<div class="box picker" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <label class="pick all"><input type="checkbox" data-i="all" ${sel.size ? "" : "checked"}> <b>${esc(allLabel)}</b></label>
+      <div class="picklist">${items.map(([v, label], i) => `<label class="pick"><input type="checkbox" data-i="${i}" ${sel.has(v) ? "checked" : ""}> ${esc(label)}</label>`).join("")}</div>
+      <div class="row"><span class="muted small grow">${sel.size ? `${sel.size} selected` : esc(allLabel)}</span>
         <button class="btn primary" data-x="done">Done</button></div></div>`;
   };
   draw();
@@ -155,22 +158,24 @@ function pickExams(onDone) {
   m.onchange = (e) => {
     const i = e.target.dataset.i;
     if (i === "all") sel = new Set();
-    else if (e.target.checked) sel.add(+i); else sel.delete(+i);
-    if (sel.size === DATA.exams.length) sel = new Set(); // every exam = all exams
+    else { const v = items[+i][0]; if (e.target.checked) sel.add(v); else sel.delete(v); }
+    if (sel.size === items.length) sel = new Set(); // everything = all
     draw();
   };
   m.onclick = (e) => {
     if (e.target === m || e.target.dataset.x === "done") {
       m.hidden = true; m.innerHTML = ""; m.onchange = null;
-      listUI.exams = [...sel].sort((a, b) => a - b);
-      onDone();
+      const order = items.map(([v]) => v);
+      onDone([...sel].sort((x, y) => order.indexOf(x) - order.indexOf(y)));
     }
   };
 }
+const POS_ITEMS = () => Object.entries(POS);
+const EXAM_ITEMS = () => DATA.exams.map((x, i) => [i, x.label]);
 
 // ---------- Words list ----------
 // exams: selected exam indexes; empty = all exams. A word matches if it appears in ANY selected exam.
-const listUI = { q: "", status: "all", pos: "", exams: [], shown: 60, scroll: 0 };
+const listUI = { q: "", status: "all", types: [], exams: [], shown: 60, scroll: 0 };
 function examsLabel() {
   const n = listUI.exams.length;
   if (!n) return "All exams";
@@ -182,7 +187,7 @@ function filteredWords() {
   const q = listUI.q.trim().toLowerCase();
   return ranked(state.settings.listSort).filter((e) => {
     if (listUI.status !== "all" && statusOf(e.w) !== listUI.status) return false;
-    if (listUI.pos && e.p !== listUI.pos) return false;
+    if (listUI.types.length && !listUI.types.includes(e.p)) return false;
     if (listUI.exams.length && !e.e.some((i) => listUI.exams.includes(i))) return false;
     if (q) {
       if (e.w.startsWith(q)) return true;
@@ -201,9 +206,8 @@ function renderWords() {
     <div class="seg" id="seg">${["all", "unknown", "known"].map((s) =>
       `<button data-s="${s}" class="${listUI.status === s ? "on" : ""}">${s === "all" ? "All" : STATUS_LABEL[s]} ${counts[s]}</button>`).join("")}</div>
     <div class="controls two">
-      <label class="field"><span>Type</span>
-        <select id="pos" class="ctl"><option value="">All types</option>
-        ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="field"><span>Type</span>
+        <button class="ctl" id="types" type="button" aria-haspopup="dialog">${esc(typesLabel(listUI.types))}</button></div>
       <div class="field"><span>Exams</span>
         <button class="ctl" id="exams" type="button" aria-haspopup="dialog">${esc(examsLabel())}</button></div>
     </div>
@@ -231,10 +235,10 @@ function renderWords() {
     const s = e.target.dataset.s; if (!s) return;
     listUI.status = s; listUI.shown = 60; renderWords();
   };
-  document.getElementById("exams").onclick = () => pickExams(() => { listUI.shown = 60; renderWords(); });
-  for (const id of ["pos"]) {
-    document.getElementById(id).onchange = (e) => { listUI[id] = e.target.value; listUI.shown = 60; draw(); };
-  }
+  document.getElementById("exams").onclick = () => pickMany("Choose exams", "All exams", EXAM_ITEMS(), listUI.exams,
+    (sel) => { listUI.exams = sel; listUI.shown = 60; renderWords(); });
+  document.getElementById("types").onclick = () => pickMany("Choose word types", "All types", POS_ITEMS(), listUI.types,
+    (sel) => { listUI.types = sel; listUI.shown = 60; renderWords(); });
   document.getElementById("list").onclick = (e) => {
     const b = e.target.closest(".knowbtn");
     if (b) {
@@ -357,7 +361,7 @@ function buildQueue(range) {
 
 function renderStudy() {
   const range = effectiveRange();
-  const key = `${range}|${state.settings.rank}|${state.settings.type}|${state.settings.shuffle}`;
+  const key = `${range}|${state.settings.rank}|${state.settings.types.join(",")}|${state.settings.shuffle}`;
   if (!session || session.key !== key) {
     session = { key, range, queue: buildQueue(range), seen: 0, open: false };
   }
@@ -389,8 +393,8 @@ function drawStudy() {
   const pct = total ? 100 * knownInRange / total : 0;
   const head = `<h1>Study</h1>
     <div class="controls two">
-      <label class="field"><span>Type</span>
-        <select id="type" class="ctl"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="field"><span>Type</span>
+        <button class="ctl" id="type" type="button" aria-haspopup="dialog">${esc(typesLabel(state.settings.types))}</button></div>
       <label class="field"><span>Range</span>${rangeSelect("range", effectiveRange(), false)}</label>
     </div>
     <div class="progress">
@@ -438,7 +442,8 @@ function drawStudy() {
 
 
 function bindStudyControls() {
-  document.getElementById("type").onchange = (ev) => { state.settings.type = ev.target.value; save(); renderStudy(); };
+  document.getElementById("type").onclick = () => pickMany("Choose word types", "All types", POS_ITEMS(), state.settings.types,
+    (sel) => { state.settings.types = sel; save(); renderStudy(); });
   document.getElementById("range").onchange = (ev) => { state.settings.range = +ev.target.value; save(); renderStudy(); };
 }
 

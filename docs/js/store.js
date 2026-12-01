@@ -7,8 +7,8 @@ const DEFAULTS = () => ({
   cards: {},     // word -> {known: true, at: day}   (words not listed are "unknown")
   meanings: {},  // word -> edited meaning groups [[main...], [other...]]
   // rank: "freq" = most frequent (in the most exams), "count" = most occurrences in total
-  // rank = study card order, listSort = Words list order (both set in Settings); type "" = all word types
-  settings: { range: 100, rank: "freq", listSort: "freq", type: "", shuffle: false, theme: "system" },
+  // rank = study card order, listSort = Words list order (both set in Settings); types [] = all word types
+  settings: { range: 100, rank: "freq", listSort: "freq", types: [], shuffle: false, theme: "system" },
   dataVersion: null,
 });
 
@@ -23,6 +23,11 @@ function migrate(s) {
     delete s.settings.newPerDay;
     delete s.settings.showExample;
     delete s.settings.progressRange;
+    if ("type" in s.settings) {           // older single type choice
+      if (s.settings.type && !(s.settings.types || []).length) s.settings.types = [s.settings.type];
+      delete s.settings.type;
+    }
+    if (!Array.isArray(s.settings.types)) s.settings.types = [];
     if ("order" in s.settings) {          // older "card order" setting
       if (s.settings.order === "shuffle") s.settings.shuffle = true;
       else s.settings.rank = s.settings.order === "count" ? "count" : "freq";
