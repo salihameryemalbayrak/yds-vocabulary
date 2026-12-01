@@ -1,65 +1,79 @@
 # YDS Kelime Çalışma Uygulaması
 
-Çıkmış YDS sınavı PDF'lerinden kelime listesi çıkaran ve telefonda/tarayıcıda çalışılabilen (PWA, GitHub Pages) bir uygulama. Ayrıntılı plan ve ilerleme: [PLAN.md](PLAN.md).
+Çıkmış YDS İngilizce sınavı PDF'lerinden (şu an 19 sınav, 2013–2021) kelime listesi çıkaran ve telefonda çalışılan bir PWA. Uygulama GitHub Pages'te yayında, Claude'a bağlı değil. İlerleme geçmişi ve yapılan her değişiklik: [PLAN.md](PLAN.md).
+
+- Uygulama: https://salihameryemalbayrak.github.io/yds-vocabulary/
+- Repo (herkese açık): https://github.com/salihameryemalbayrak/yds-vocabulary (`main`, Pages kaynağı `/docs`)
 
 ## Çalışma kuralları (önemli)
-- Kullanıcıyla **Türkçe** konuş.
-- **Her komut/işlemden önce** ne yapacağını ve nedenini sade Türkçeyle açıkla; özellikle silme, üzerine yazma, internetten indirme, kurulum, git/GitHub işlemlerinden önce.
-- Dosya silme veya mevcut veriyi yeniden oluşturma gibi işlemler için önce onay iste.
-- Her adım bitince [PLAN.md](PLAN.md)'deki ilerleme listesini güncelle.
-- `Çıkmışlar/` içindeki PDF'ler **asla** git'e eklenmez ve yayınlanmaz (telif ÖSYM'de).
-- Uygulama Claude'a bağlı olmamalı: çalışma anında yapay zekâ/API çağrısı yok.
-- **Web uygulamasının arayüzü tamamen İngilizce** (buton, menü, mesaj); yalnızca kelime anlamları Türkçe. Kullanıcıyla sohbet Türkçe.
-- Silme gibi geri dönüşü zor işlemler uygulamada basılı tutma + onay + Undo ile yapılır; tek dokunuşla silme yok.
-- **Git commit mesajları İngilizce** yazılır (update.sh'nin otomatik mesajı dahil).
+- Kullanıcıyla **Türkçe** konuş. **Web uygulamasının arayüzü tamamen İngilizce** (buton, menü, mesaj); yalnızca kelime anlamları Türkçe.
+- **Her komut/işlemden önce** ne yapacağını ve nedenini sade Türkçeyle açıkla (silme, üzerine yazma, indirme, kurulum, git/GitHub öncesi özellikle).
+- Dosya silme / mevcut veriyi yeniden oluşturma için önce onay iste. Kullanıcının dosyalarına (`data/overrides.json`) sormadan dokunma.
+- **Git commit mesajları İngilizce**; sonuna `Co-Authored-By` satırı. Her değişiklikten sonra commit + push (yayın bu şekilde güncellenir).
+- `Çıkmışlar/` içindeki PDF'ler **asla** git'e eklenmez/yayınlanmaz (`.gitignore` + `update.sh` kontrolü).
+- Uygulamada geri dönüşü zor işlemler: basılı tutma + onay + Undo; tek dokunuşla silme yok.
+- Renkler yumuşak/göz yormayan tonlarda (kullanıcı canlı kırmızı/yeşil istemedi). "Show meaning" gibi yardımcı butonlar küçük ve sakin; kelimenin önüne geçmez.
+- Her değişiklikten sonra: `APP_VERSION` (`docs/js/app.js`) ve `CACHE` (`docs/sw.js`) birlikte artırılır (şu an **v22**), testler çalıştırılır, PLAN.md güncellenir.
+
+## Kullanıcının verdiği kalıcı kararlar
+- Durumlar yalnızca **Known / Unknown**. Known'un içinde **güç** 1–3 (●○○/●●○/●●●), Unknown'un içinde **New / Passed n×**. Ayrı kategori yok; aralıklı tekrar (SRS) yok, günlük istatistik/seri/grafik yok.
+- **Study bir döngü:** seçili aralıktaki (Type + Range) gücü 3'ten az bütün kelimeler; sıra New → Passed → Known (zayıftan güçlüye). "I know it" → güç +1, sona gider; 3. "I know it" (mastered) → bir daha gösterilmez. "Pass" → Unknown/Passed, sona gider (Known kelimede Pass gücü siler; bar geri düşebilir — kullanıcı "iyi böyle" dedi). Döngü herkes ●●● olunca biter.
+- Study sayfası: Type (çoklu seçim penceresi) + Range (yalnızca türün kelime sayısından küçük Top N + "All N") + ilerleme (yüzde, bar, Known/Unknown, "x passed · y new · z mastered") + kart. Kart ön yüzünde örnek yok; "Show meaning" anlamları + örnekleri + kapalı "Show in the exams" tablosunu kartın içinde açar.
+- **Order** (sıralama) Settings'te: "Words list" ve "Study cards" ayrı; 6 seçenek: Most/Least frequent (kaç sınavda), Most/Fewest occurrences (toplam geçiş), A–Z/Z–A. Shuffle (grup içinde).
+- Words: arama (İngilizce ya da Türkçe anlam), All/Unknown/Known, Type ve Exams çoklu seçim pencereleri, "I know it" butonu, Known'da güç noktaları.
+- Kelime sayfası: "← Words" butonu, anlamlar (basılı tut → sil onayı → Undo), "+ Add meaning" (kesikli buton → pencere), "I know this word" (yumuşak yeşil) / "Mark as unknown" (yumuşak kırmızı), en fazla 3 örnek cümle (etiketsiz), kapalı "Show in the exams" (sınav + tüm soru numaraları).
+- Settings: Order, Theme (System/Light/Dark), anlam düzenlemelerini dışa aktar, yedek al/yükle, Reset (onaylı), "App vN".
+- Kelime listesi: isim/fiil/sıfat/zarf + bağlaç + edat + `data/phrases.json`'daki çok kelimeli kalıplar. "Çok temel kelime" filtresi KAPALI (`BASIC_ZIPF = None`). Soru kalıbı kelimeleri (passage vb.) listede kalıyor (kullanıcı kararı).
+- Örnek cümleler yalnızca **tam cümle** (büyük harfle başlar, ./! ile biter, boşluk/soru kalıbı yok). Boşluklu soru cümleleri cevap anahtarındaki **doğru şıkla** doldurularak tam cümleye çevrilir. ~1.080 nadir kelimenin örneği yok (kabul edildi).
+- PDF adları: `<yıl> YDS-<no>.pdf` (kapaktaki YDS/N; yoksa İlkbahar=1, Sonbahar=2). Yeni PDF'ler build sırasında otomatik adlandırılır.
 
 ## Klasör yapısı
 ```
-Çıkmışlar/        PDF'ler (girdi; yeni PDF buraya atılır), adlar: '2021 YDS-1.pdf'
-pipeline/         Python işleme hattı
-  config.py       yollar ve ayarlar (BASIC_ZIPF = None → yaygın kelime filtresi kapalı, PIPELINE_VERSION)
-  extract.py      PDF -> metin parçaları + soru numarası (satır koordinatlarından, iki sütun),
-                  sınav adı (cevap anahtarı sayfasından), cevaplar
-  nlp.py          spaCy ile cümle bölme + lemma; isim/fiil/sıfat/zarf + bağlaç (CONJ) + edat (PREP)
-  dictionary.py   FreeDict eng-tur -> data/dict_en_tr.json; lookup() kök/yazım yedekleri
-  meanings.py     iki sözlüğün karşılıklarını puanlayıp sıralar (ana + diğer anlamlar)
-  wiktionary.py   yedek sözlük: kaikki.org Türkçe girdilerinden ters indeks -> data/dict_wikt_en_tr.json
-  rename.py       PDF'leri '<yıl> YDS-<no>.pdf' formatına adlandırır (--dene: önizleme)
+Çıkmışlar/        PDF'ler (girdi; gitignore). Yeni PDF buraya atılır → ./update.sh
+pipeline/         Python işleme hattı (.venv: pymupdf, spacy + en_core_web_sm, wordfreq, playwright)
+  config.py       yollar, PIPELINE_VERSION (şu an 7), BASIC_ZIPF=None, MAX_EXAMPLES=3
+  extract.py      PDF → metin parçaları + soru no (satır koordinatları, iki sütun), parça aralıkları,
+                  sınav bilgisi (kapak + cevap anahtarı), cevap anahtarı {soru: harf}
+  nlp.py          spaCy: cümle, lemma, tür (NOUN/VERB/ADJ/ADV/CONJ/PREP/PROPN); (I)…(V) işaretleri önce silinir
+  build.py        ANA KOMUT: adlandır → önbellekli işle → filtre/sayım/anlam/örnek → docs/data/words.json
+  dictionary.py   FreeDict eng-tur → data/dict_en_tr.json; lookup() kök/İngiliz yazımı/-ing/-ly yedekleri
+  wiktionary.py   yedek sözlük (kaikki.org, ters indeks) → data/dict_wikt_en_tr.json
+  meanings.py     iki sözlüğün karşılıklarını puanlar (ana ≤4 + diğer ≤4)
+  rename.py       PDF adlandırma (--dene = önizleme; üzerine yazmaz)
   import_edits.py uygulamadan dışa aktarılan anlam düzenlemelerini overrides.json'a ekler
-  build.py        ana komut: önce adlandırma, sonra önbellekli işleme, docs/data/words.json üretir
-data/             sözlükler, önbellek (cache/), overrides.json (kullanıcının anlam düzeltmesi / hariç tutma),
-                  curated.json (sık kelimeler için elle yazılmış anlamlar, 'ana | diğer' biçimi),
-                  phrases.json (çok kelimeli bağlaç/kalıplar + anlamları; build bunları metinde arar),
-                  exams.json (sınav adı düzeltme, opsiyonel), missing_meanings.txt (rapor)
-docs/             GitHub Pages'te yayınlanan web uygulaması (saf HTML/JS, derleme yok)
-  index.html, style.css, manifest.json, sw.js (çevrimdışı), icons/
-  js/app.js       ekranlar: Words, word detail, Study, Progress, Settings
-  js/days.js      gün hesabı (?day=N ile test)
-  js/store.js     ilerleme (yalnızca Known kelimeler) + anlam düzenlemeleri localStorage'da ("yds-vocab-v1"), eski veriden geçiş
+data/             curated.json (~790 elle yazılmış YDS anlamı, 'ana | diğer'), phrases.json (kalıplar),
+                  overrides.json (KULLANICININ: exclude + meanings; en yüksek öncelik), missing_meanings.txt,
+                  cache/ ve dict_*.json (gitignore, yeniden üretilebilir)
+docs/             GitHub Pages uygulaması (saf HTML/CSS/JS, derleme yok)
+  index.html      tema bayrağı açılışta uygulanır; sekmeler: Words / Study / Settings
+  js/app.js       tüm ekranlar ve mantık (routes, pickMany, buildQueue, drawStudy, renderWord…)
+  js/store.js     localStorage "yds-vocab-v1" + migrate() (eski sürüm verilerini dönüştürür)
+  js/days.js      tarih yardımcıları
+  sw.js           çevrimdışı; ağ öncelikli + no-cache (eski/yeni dosya karışmasın)
   data/words.json build çıktısı (her kelime bir satır)
-.venv/            Python sanal ortamı
+tests/            test.html (uygulamayı iframe'de açıp ~78 kontrol) + run_tests.py (WebKit + Chrome)
+update.sh         build + PDF kontrolü + commit "Update word list (<tarih>)" + push
 ```
 
-## Yayın
-- GitHub: https://github.com/salihameryemalbayrak/yds-vocabulary (herkese açık)
-- Uygulama: https://salihameryemalbayrak.github.io/yds-vocabulary/ (Pages, `main` dalı, `/docs`)
-- Güncelleme: `./update.sh` (PDF yüklenmeye çalışılırsa durur)
+## Veri biçimleri
+- **words.json** kelime: `w` kelime, `p` tür (noun/verb/adj/adv/conj/prep/phrase), `m` anlamlar `[[ana…],[diğer…]]`, `c` toplam geçiş, `o` şıkta geçiş, `e` sınav indeksleri, `a` sınav başına sorular `[[sınav, [5, [47,50]]]]` ([ilk,son] = okuma/boşluk parçası), `x` örnekler `{t, e, q, q2?}`, `r` sıklık sırası (kaç sınav → toplam geçiş), `f` biçimler, `z` Zipf.
+- **localStorage kartları:** `{known: true, at, s: 1..3}` | `{passed: n, last}`; kayıt yok = New. Ayarlar: `range, rank, listSort, types[], shuffle, theme`. `meanings` = kullanıcının anlam düzenlemeleri. Yeni alan eklenirse `store.js` `migrate()` güncellenmeli.
+- **Anlam önceliği:** overrides.json > curated.json > phrases.json (kalıplar) > otomatik (FreeDict + Wiktionary, meanings.py).
 
 ## Komutlar
 ```bash
-.venv/bin/python pipeline/dictionary.py     # sözlüğü bir kez oluştur
-.venv/bin/python pipeline/build.py          # PDF'leri adlandır + işle, kelime verisini üret
-.venv/bin/python pipeline/rename.py --dene  # adlandırma önizlemesi
-.venv/bin/python pipeline/extract.py <pdf>  # tek PDF'in çıkarılan metnini göster (hata ayıklama)
-python3 -m http.server -d docs              # uygulamayı yerelde dene (?day=3 → 3 gün sonrasını test et)
-.venv/bin/python pipeline/import_edits.py <indirilen.json> [--dene]  # anlam düzenlemelerini al
-./update.sh                                 # build + git push (yeni PDF sonrası)
+./update.sh                                          # yeni PDF / overrides değişikliği sonrası: build + commit + push
+.venv/bin/python pipeline/build.py                   # sadece build (yayınlamadan kontrol)
+.venv/bin/python pipeline/rename.py --dene           # adlandırma önizlemesi
+.venv/bin/python pipeline/extract.py "Çıkmışlar/2017 YDS-2.pdf" 60   # çıkarılan metni incele
+.venv/bin/python pipeline/import_edits.py <dosya.json> [--dene]       # uygulamadaki anlam düzenlemelerini al
+# Testler (proje kökünden):
+python3 -m http.server 8766 --bind 127.0.0.1 &  &&  .venv/bin/python tests/run_tests.py
 ```
 
-## Notlar
-- PDF'lerin hepsinde metin katmanı var (OCR gerekmiyor). Sınav bilgisi kapaktan okunur (tarih, YDS/N ya da İlkbahar=1/Sonbahar=2); kapakta numara yoksa cevap anahtarı sayfasına bakılır (ör. 2020 Eylül = YDS/1). Yanlışsa `data/exams.json` ile (dosya adına göre) düzeltilir.
-- `PIPELINE_VERSION` artırılırsa tüm PDF'ler yeniden işlenir (şu an 7).
-- words.json kelime alanları: `w` kelime, `p` tür, `m` anlamlar, `c` geçiş, `o` şıkta geçiş, `e` sınavlar, `a` sınav başına soru numaraları `[[sınav, [5, [47,50], ...]]]` ([ilk,son] = parça), `x` örnekler `{t, e, q, q2?, s?}` (uygulamada örneklerin etiketi gösterilmez), `r` sıklık sırası, `f` biçimler, `z` Zipf.
-- Kelime durumları yalnızca **Known / Unknown** (kullanıcı kararı); aralıklı tekrar yok. Known'un içinde **güç** (s = 1..3): Study döngüsünde her "I know it" +1, 3 = mastered (bir daha gösterilmez). Unknown'un içinde New / Passed (Pass sayısı).
-- localStorage kartları: `{known: true, at, s}` | `{passed: n, last}`; kayıt yok = New.
-- YDS düzeni varsayımı: soru 17–26 boşluk doldurma paragrafları (5'er soru), 43–62 okuma parçaları (4'er soru).
+## Bilinen durumlar / tuzaklar
+- Cevap anahtarı anahtarları önbellekten `"1"`, yeni işlenmiş PDF'te `1` olabilir → ikisini de oku (`build.answer_sentence`).
+- YDS düzeni varsayımı: soru 17–26 boşluk doldurma paragrafları (5'er), 43–62 okuma parçaları (4'er). 2018 YDS-3'te 55–58 parçası 54'e bağlanıyor (bilinen istisna).
+- Kullanıcı bir kez telefonda (Safari) Study/Progress açılmıyor dedi; WebKit'te üretilemedi, sonra kendiliğinden düzeldi. Hata olursa uygulama kırmızı kutuda gösteriyor (sürüm + sayfa + tarayıcı).
+- Testlerde iframe tıklamaları kodla yapılır; Playwright `click` Undo bildirimine takılabilir → `evaluate(...click())` kullan.
+- `timeout` komutu macOS'ta yok.

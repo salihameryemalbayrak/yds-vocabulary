@@ -1,0 +1,213 @@
+<!doctype html><meta charset="utf-8"><body><pre id="out">running</pre>
+<iframe id="f" style="width:420px;height:800px"></iframe>
+<script type="module">
+const out=[]; let fails=0;
+const ok=(name,cond,extra="")=>{ out.push(`${cond?"PASS":"FAIL"} ${name}${extra?" — "+extra:""}`); if(!cond) fails++; };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const f=document.getElementById("f");
+async function open(hash){ f.src="about:blank"; await sleep(50); f.src="../docs/index.html"+hash; await new Promise(r=>f.onload=r); for(let i=0;i<50;i++){ await sleep(100); if(!f.contentDocument.querySelector(".loading")) break; } await sleep(150); return f.contentDocument; }
+const st=()=>JSON.parse(f.contentWindow.localStorage.getItem("yds-vocab-v1"));
+const change=async(d,id,v)=>{ const el=d.getElementById(id); el.value=v; el.dispatchEvent(new Event("change")); await sleep(120); };
+// Set study options through Settings, then open Study
+// rank / listsort live in Settings; type / range are on the Study page
+async function study(opts={}){
+  const inSettings=Object.entries(opts).filter(([k])=>k==="rank"||k==="listsort");
+  if (inSettings.length){ await open("#/settings"); for (const [id,v] of inSettings) await change(f.contentDocument,id,v); }
+  await open("#/study");
+  if ("type" in opts) await pickTypes("type", opts.type ? [].concat(opts.type) : []);
+  if ("range" in opts) await change(f.contentDocument,"range",opts.range);
+  return f.contentDocument; }
+const title=d=>d.querySelector(".flash .word-title").textContent;
+const POSV=["noun","verb","adj","adv","conj","prep","phrase"];
+async function pickTypes(btnId, values){ const d=f.contentDocument; d.getElementById(btnId).click(); await sleep(100);
+  const m=d.getElementById("modal"); m.querySelector('input[data-i="all"]').click(); await sleep(40);
+  for (const v of values){ m.querySelector(`input[data-i="${POSV.indexOf(v)}"]`).click(); await sleep(40); }
+  m.querySelector('[data-x="done"]').click(); await sleep(150); return f.contentDocument; }
+const legend=d=>d.querySelector(".progress .row").textContent.replace(/\s+/g," ");
+try{
+  const data=await (await fetch("../docs/data/words.json")).json(), words=data.words;
+  const byOcc=[...words].sort((a,b)=>b.c-a.c||a.r-b.r);
+  const az=[...words].sort((a,b)=>a.w.localeCompare(b.w));
+
+  // --- migration of old settings ---
+  f.src="../docs/index.html"; await new Promise(r=>f.onload=r);
+  f.contentWindow.localStorage.setItem("yds-vocab-v1", JSON.stringify({cards:{increase:{known:true},study:{step:1},develop:{passed:2,last:"2026-12-01"}},meanings:{},log:{x:1},settings:{range:200,order:"count",showExample:true,type:"verb"}}));
+  let doc=await open("#/study"); let s=st();
+  ok("Migration: known kept, SRS/log/old settings removed, order→rank", s.cards.increase?.known && !s.cards.study && !s.log && s.settings.rank==="count" && !("order" in s.settings) && s.cards.develop?.passed===2 && s.cards.increase?.s===1 && !("showExample" in s.settings) && JSON.stringify(s.settings.types)==='["verb"]' && !("type" in s.settings), JSON.stringify(s));
+  f.contentWindow.localStorage.clear();
+
+  // --- Study page: only progress + card ---
+  doc=await open("#/study");
+  ok("No error box", !doc.getElementById("errbox"));
+  ok("Tabs: Words, Study, Settings", [...doc.querySelectorAll(".tabs a")].map(a=>a.dataset.tab).join()==="words,study,settings");
+  ok("Study has Type (button) + Range, no Order", doc.getElementById("type")?.tagName==="BUTTON" && !!doc.getElementById("range") && !doc.getElementById("rank"));
+  ok("Study shows progress (Known/Unknown + bar)", /Known 0 .*Unknown 100/.test(legend(doc)) && !!doc.querySelector(".progress .stack"), legend(doc));
+  ok("First card = #1 most frequent", title(doc)===words[0].w);
+  ok("No example on card front", !doc.querySelector(".flash .example"));
+  ok("Answer buttons: Pass / I know it", doc.getElementById("no").textContent==="Pass" && doc.getElementById("yes").textContent==="I know it");
+  ok("Show meaning is a styled button", doc.getElementById("toggle").classList.contains("meaningbtn"));
+  doc.getElementById("toggle").click(); await sleep(80);
+  ok("Show meaning opens meanings, examples, exam table", doc.querySelectorAll(".flash .meaning").length>0 && doc.querySelectorAll(".flash .refs tr").length>0 && doc.getElementById("toggle").textContent==="Hide meaning");
+  doc.getElementById("toggle").click(); await sleep(80);
+  ok("Hide meaning closes", !doc.querySelector(".flash .back"));
+  doc.getElementById("toggle").click(); await sleep(80);
+  ok("Study: exam table hidden inside meaning", doc.querySelector(".flash .examsbody").hidden);
+  doc.querySelector(".flash [data-exams]").click(); await sleep(60);
+  ok("Study: Show in the exams opens it", !doc.querySelector(".flash .examsbody").hidden);
+  doc.getElementById("toggle").click(); await sleep(80);
+  ok("First card has 'New' tag", doc.querySelector(".flash .tag").textContent==="New");
+  ok("Breakdown line: 0 passed · 100 new", doc.querySelector(".unkbreak").textContent==="0 passed · 100 new · 0 mastered", doc.querySelector(".unkbreak").textContent);
+  const w0=title(doc); doc.getElementById("no").click(); await sleep(60);
+  ok("Pass is remembered", st().cards[w0]?.passed===1 && !st().cards[w0].known);
+  ok("Breakdown updates: 1 passed · 99 new", doc.querySelector(".unkbreak").textContent==="1 passed · 99 new · 0 mastered", doc.querySelector(".unkbreak").textContent);
+  ok("After Pass the next card is another word", title(doc)!==w0 && title(doc)===words[1].w, title(doc));
+  doc=await open("#/study");
+  ok("Re-entering Study: new words first (passed word not first)", title(doc)===words[1].w && doc.querySelector(".flash .tag").textContent==="New", title(doc));
+  let seen=0; while(title(doc)!==w0 && seen<200){ doc.getElementById("no").click(); seen++; await sleep(15); }
+  ok("Passed word comes back only at the end (after the other 99)", title(doc)===w0 && seen===99, `seen ${seen}`);
+  ok("Returning card has 'Passed 1×' tag", doc.querySelector(".flash .tag").textContent==="Passed 1×", doc.querySelector(".flash .tag").textContent);
+  ok("Meaning button is small and quiet", parseFloat(getComputedStyle(doc.getElementById("toggle")).fontSize) < parseFloat(getComputedStyle(doc.querySelector(".flash .word-title")).fontSize)/2);
+  doc.getElementById("yes").click(); await sleep(80);
+  ok("'I know it' → known + progress", st().cards[w0]?.known && /Known 1 .*Unknown 99/.test(legend(doc)), legend(doc));
+  doc.querySelector("#toast button").click(); await sleep(80);
+  ok("Undo → back to Passed (not New)", st().cards[w0]?.passed===1 && !st().cards[w0].known && title(doc)===w0);
+  doc.getElementById("yes").click(); await sleep(80);
+
+  // --- Strength loop (conjunctions, All) ---
+  { const keep=st(); f.contentWindow.localStorage.setItem("yds-vocab-v1",JSON.stringify({...keep,cards:{}}));
+    doc=await study({type:"conj",range:"0"});
+    const conj=words.filter(w=>w.p==="conj"), N=conj.length;
+    ok("Loop: first card New", doc.querySelector(".flash .tag").textContent==="New");
+    const c0=title(doc); doc.getElementById("yes").click(); await sleep(60);
+    ok("I know it → Known strength 1", st().cards[c0]?.known && st().cards[c0].s===1);
+    for(let i=1;i<N;i++){ doc.getElementById("yes").click(); await sleep(12); }
+    ok("Round 2: first word again, tag 'Known ●●●' with 1 filled", title(doc)===c0 && doc.querySelector(".flash .tag").textContent.startsWith("Known") && doc.querySelector(".flash .tag .dots").textContent.replace(/\s/g,"")==="●●●" && doc.querySelector(".flash .tag .dots .off").textContent.length===2, title(doc));
+    ok("Progress: all known, 0 mastered", /Known 31 .*Unknown 0/.test(legend(doc).replace(String(N),"31")) && doc.querySelector(".unkbreak").textContent.endsWith("0 mastered"), legend(doc)+" | "+doc.querySelector(".unkbreak").textContent);
+    doc.getElementById("no").click(); await sleep(60);
+    ok("Pass on a known word → unknown, passed 1×, strength gone", !st().cards[c0].known && st().cards[c0].passed===1 && !("s" in st().cards[c0]));
+    doc.querySelector("#toast button").click(); await sleep(60);
+    ok("Undo restores strength 1 and the card", st().cards[c0]?.known && st().cards[c0].s===1 && title(doc)===c0);
+    doc.getElementById("yes").click(); await sleep(60);
+    ok("I know it again → strength 2", st().cards[c0].s===2);
+    let clicks=0; while(doc.getElementById("yes") && clicks<500){ doc.getElementById("yes").click(); clicks++; await sleep(8); }
+    ok("Loop ends when every word is mastered", !doc.getElementById("yes") && doc.body.textContent.includes("is mastered") && conj.every(w=>st().cards[w.w]?.s===3), `clicks ${clicks}`);
+    ok("Remaining clicks = 2 more per word, 1 more for the first (3 'I know it' each in total)", clicks===2*(N-1)+1, `clicks ${clicks}`);
+    doc=await open("#/words");
+    doc=await pickTypes("types",["conj"]);
+    ok("Words list shows ●●● for mastered words", doc.querySelector("#list .w .dots")?.textContent.replace(/\s/g,"")==="●●●" && !doc.querySelector("#list .w .dots .off")?.textContent);
+    doc=await pickTypes("types",[]);
+    ok("Unknown words have no strength dots", !doc.querySelectorAll("#list li")[0].querySelector(".dots") );
+    doc=await open("#/word/"+encodeURIComponent(c0));
+    ok("Word page: Known with dots", doc.querySelector(".pill").textContent.startsWith("Known") && !!doc.querySelector(".pill .dots"));
+    f.contentWindow.localStorage.setItem("yds-vocab-v1",JSON.stringify({...keep}));
+    doc=await study({type:"",range:"100"});
+  }
+
+  // --- Settings: study options ---
+  doc=await open("#/settings");
+  ok("Settings: Words list order + Study cards order + Shuffle, no Type/Range", !!doc.getElementById("listsort") && !!doc.getElementById("rank") && !!doc.getElementById("shuf") && !doc.getElementById("type") && !doc.getElementById("range"));
+  ok("Both orders have 6 options", ["listsort","rank"].every(id=>[...doc.querySelectorAll(`#${id} option`)].map(o=>o.textContent).join("/")==="Most frequent/Least frequent/Most occurrences/Fewest occurrences/A–Z/Z–A"));
+  doc=await open("#/study");
+  await change(doc,"range","3000");
+  const advs=words.filter(w=>w.p==="adv").length, conjN=words.filter(w=>w.p==="conj").length;
+  doc=await pickTypes("type",["adv"]);
+  const expAdv=[100,200,300,500,750,1000,1500,2000,3000].filter(n=>n<advs).map(n=>"Top "+n).concat("All "+advs).join("/");
+  ok(`Adverb: only useful ranges (${advs})`, [...doc.querySelectorAll("#range option")].map(o=>o.textContent).join("/")===expAdv, [...doc.querySelectorAll("#range option")].map(o=>o.textContent).join("/"));
+  ok("Saved Top 3000 shown as All for adverbs", doc.getElementById("range").value==="0");
+  doc=await pickTypes("type",["conj"]);
+  ok(`Conjunction: only All ${conjN}`, [...doc.querySelectorAll("#range option")].map(o=>o.textContent).join("/")===`All ${conjN}`);
+  doc=await pickTypes("type",[]);
+  ok("All types → Top 3000 restored", doc.getElementById("range").value==="3000");
+
+  doc=await study({range:"100", rank:"count", type:""});
+  ok("Order Most occurrences (set in Settings) → first card", title(doc)===byOcc.find(w=>!st().cards[w.w]?.known && !st().cards[w.w]?.passed).w, title(doc));
+  doc=await study({rank:"freq-rev"});
+  ok("Least frequent → rarest unknown first", title(doc)===[...words].reverse().find(w=>!st().cards[w.w]?.known && !st().cards[w.w]?.passed).w);
+  doc=await study({rank:"za"});
+  ok("Z–A", title(doc)===[...az].reverse().find(w=>!st().cards[w.w]?.known && !st().cards[w.w]?.passed).w);
+  doc=await study({rank:"freq", type:"verb"});
+  ok("Type verb → most frequent unknown verb", title(doc)===words.filter(w=>w.p==="verb").find(w=>!st().cards[w.w]?.known && !st().cards[w.w]?.passed).w, title(doc));
+  doc=await study({type:["verb","adj"]});
+  const va=words.filter(w=>w.p==="verb"||w.p==="adj");
+  ok("Study: verb + adjective → button '2 types'", doc.getElementById("type").textContent.includes("2 types"));
+  ok("Study: first card = most frequent unknown verb/adjective", title(doc)===va.find(w=>!st().cards[w.w]?.known && !st().cards[w.w]?.passed).w, title(doc));
+  ok("Study: All range counts verbs + adjectives", [...doc.querySelectorAll("#range option")].some(o=>o.textContent===`All ${va.length}`));
+  ok("Study types saved", JSON.stringify(st().settings.types)==='["verb","adj"]');
+  doc=await study({type:"conj"});
+  ok(`Conjunctions progress: ${conjN} words`, new RegExp(`Unknown ${conjN}`).test(legend(doc)), legend(doc));
+  doc=await study({type:"", range:"100", rank:"freq"});
+  // finish top 100 -> continue button
+  const S2=st(); words.slice(0,100).forEach(w=>S2.cards[w.w]={known:true,s:3}); f.contentWindow.localStorage.setItem("yds-vocab-v1",JSON.stringify(S2));
+  doc=await open("#/study");
+  ok("Top 100 done → Continue with top 200", !!doc.getElementById("nextr"));
+  doc.getElementById("nextr").click(); await sleep(120);
+  ok("Continue → Top 200", doc.getElementById("range").value==="200");
+  f.contentWindow.localStorage.setItem("yds-vocab-v1",JSON.stringify({...st(),cards:{},settings:{...st().settings,range:100}}));
+  doc=await open("#/settings");
+  doc.getElementById("shuf").click(); await sleep(80);
+  ok("Shuffle saved", st().settings.shuffle===true);
+  doc.getElementById("shuf").click(); await sleep(80);
+
+  // --- Settings: theme, version ---
+  const bg=()=>getComputedStyle(doc.body).backgroundColor;
+  doc.querySelector('#theme [data-t="dark"]').click(); await sleep(100); doc=f.contentDocument;
+  ok("Dark theme", doc.documentElement.dataset.theme==="dark" && bg()==="rgb(13, 17, 23)");
+  doc=await open("#/words");
+  ok("Dark theme kept after reload", doc.documentElement.dataset.theme==="dark");
+  doc=await open("#/settings");
+  doc.querySelector('#theme [data-t="system"]').click(); await sleep(100); doc=f.contentDocument;
+  ok("System theme", !doc.documentElement.dataset.theme);
+  ok("App v22", doc.body.textContent.includes("App v22"));
+
+  // --- Words list ---
+  doc=await open("#/words");
+  ok("Words: Type + Exams buttons, no Sort", doc.getElementById("types")?.tagName==="BUTTON" && !!doc.getElementById("exams") && !doc.getElementById("sort"));
+  const firstW=()=>doc.querySelector("#list .w b").textContent;
+  ok("Words default: most frequent first", firstW()===words[0].w);
+  await study({listsort:"freq-rev"}); doc=await open("#/words"); ok("Words list order from Settings: Least frequent", firstW()===words[words.length-1].w, firstW());
+  await study({listsort:"za"}); doc=await open("#/words"); ok("Words list order from Settings: Z–A", firstW()===az[az.length-1].w);
+  ok("Words list order saved", st().settings.listSort==="za");
+  await study({listsort:"freq"}); doc=await open("#/words");
+  doc.getElementById("exams").click(); await sleep(100);
+  const modal=doc.getElementById("modal");
+  ok("Exam picker: All + 18", modal.querySelectorAll("input[type=checkbox]").length===data.exams.length+1);
+  modal.querySelector('input[data-i="0"]').click(); await sleep(50); modal.querySelector('input[data-i="5"]').click(); await sleep(50);
+  modal.querySelector('[data-x="done"]').click(); await sleep(150);
+  const inEither=words.filter(w=>w.e.includes(0)||w.e.includes(5)).length;
+  ok("Two exams selected", doc.getElementById("exams").textContent.includes("2 exams") && doc.getElementById("cnt").textContent===`${inEither} words`, doc.getElementById("cnt").textContent);
+  doc.getElementById("exams").click(); await sleep(100); modal.querySelector('input[data-i="all"]').click(); await sleep(50);
+  modal.querySelector('[data-x="done"]').click(); await sleep(150);
+  ok("All exams again", doc.getElementById("cnt").textContent===`${words.length} words`);
+  doc=await pickTypes("types",["conj","phrase"]);
+  const cp=words.filter(w=>w.p==="conj"||w.p==="phrase").length;
+  ok(`Words: conjunction + phrase → ${cp} words`, doc.getElementById("cnt").textContent===`${cp} words` && doc.getElementById("types").textContent.includes("2 types"), doc.getElementById("cnt").textContent);
+  doc=await pickTypes("types",["verb"]);
+  ok("Words: single type label 'verb'", doc.getElementById("types").textContent.trim()==="verb");
+  doc=await pickTypes("types",[]);
+  ok("Words: All types again", doc.getElementById("cnt").textContent===`${words.length} words`);
+  doc.getElementById("q").value="artmak"; doc.getElementById("q").dispatchEvent(new Event("input")); await sleep(100);
+  ok("Search by Turkish meaning", doc.getElementById("list").textContent.includes("increase"));
+
+  // --- Word page ---
+  doc=await open("#/word/significant");
+  ok("Word page: exam table hidden by default", doc.querySelector(".examsbody").hidden && doc.querySelector("[data-exams]").textContent==="Show in the exams");
+  doc.querySelector("[data-exams]").click(); await sleep(60);
+  ok("Show in the exams → table with question numbers", !doc.querySelector(".examsbody").hidden && doc.querySelectorAll(".refs tr").length>10 && doc.querySelector(".refs").textContent.includes("Q") && doc.querySelector("[data-exams]").textContent==="Hide in the exams");
+  doc.querySelector("[data-exams]").click(); await sleep(60);
+  ok("Hide in the exams", doc.querySelector(".examsbody").hidden);
+  ok("Back button", !!doc.querySelector(".backbtn"));
+  const nBefore=doc.querySelectorAll("#view .meaning").length;
+  doc.getElementById("addm").click(); await sleep(100);
+  doc.getElementById("addv").value="manidar"; doc.getElementById("addf").requestSubmit(); await sleep(150);
+  ok("Add meaning pop-up", doc.getElementById("modal").hidden && doc.querySelectorAll("#view .meaning").length===nBefore+1);
+  doc.querySelector(".meaning").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:10,clientY:10})); await sleep(750);
+  ok("Long press asks to confirm delete", !doc.getElementById("modal").hidden);
+  doc.querySelector('[data-x="cancel"]').click(); await sleep(80);
+  doc.getElementById("known").click(); await sleep(80);
+  ok("I know this word → Mark as unknown (soft red)", doc.getElementById("known").textContent==="Mark as unknown" && doc.getElementById("known").classList.contains("unknownbtn"));
+  doc.getElementById("known").click(); await sleep(80);
+  ok("Mark as unknown → I know this word (soft green)", doc.getElementById("known").textContent==="I know this word" && doc.getElementById("known").classList.contains("knownbtn"));
+}catch(err){ ok("exception", false, err.stack); }
+out.unshift(`TOTAL: ${out.length} checks, ${fails} failed`);
+document.getElementById("out").textContent=out.join("\n");
+</script>

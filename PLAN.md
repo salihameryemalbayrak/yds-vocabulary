@@ -1,7 +1,9 @@
 # Plan ve İlerleme
 
 Durum: ✅ bitti · 🔄 sürüyor · ⬜ bekliyor
-Son güncelleme: 2026-12-01
+Son güncelleme: 2026-12-01 (oturum sonu)
+
+**Güncel durum:** uygulama v22 yayında; 19 sınav, 6.989 kelime, %94 anlam kapsaması, 11 bin+ tam örnek cümle. Testler `tests/` klasöründe (78 kontrol, WebKit + Chrome). Kurallar ve yapı için [CLAUDE.md](CLAUDE.md).
 
 ## Amaç
 Çıkmış YDS PDF'lerinden (şu an 19 sınav, 2013–2021; 2014 YDS-1 eklendi) geçen kelimeleri çıkarıp:
