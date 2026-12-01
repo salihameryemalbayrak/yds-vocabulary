@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v8";
+const APP_VERSION = "v9";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -15,7 +15,7 @@ window.addEventListener("unhandledrejection", (e) => showError(e.reason && e.rea
 // ---------- State ----------
 let DATA = null;          // {version, exams, words}
 let BY_WORD = new Map();  // word -> entry
-let BY_OCC = [];          // words sorted by total occurrences
+let ORDERS = {};          // ranking key -> word list in that order (built once at start)
 let state = Store.load();
 const $view = document.getElementById("view");
 
@@ -40,8 +40,19 @@ function rangeLabel(n) { return n ? `Top ${n}` : `All ${typedWords().length}`; }
 // Two ways to rank words, used everywhere with the same names:
 //   "freq"  = Most frequent   (appears in the most exams; DATA.words is already in this order)
 //   "count" = Most occurrences (appears the most times in total)
-const RANK_LABEL = { freq: "Most frequent", count: "Most occurrences" };
-function ranked(rank = state.settings.rank) { return rank === "count" ? BY_OCC : DATA.words; }
+// Each ranking also exists reversed (least frequent / fewest occurrences / Z–A).
+const RANK_LABEL = {
+  freq: "Most frequent", "freq-rev": "Least frequent",
+  count: "Most occurrences", "count-rev": "Fewest occurrences",
+  az: "A–Z", za: "Z–A",
+};
+function buildOrders() {
+  const freq = DATA.words; // already: most exams first, then most occurrences
+  const count = [...freq].sort((a, b) => b.c - a.c || a.r - b.r);
+  const az = [...freq].sort((a, b) => a.w.localeCompare(b.w));
+  ORDERS = { freq, "freq-rev": [...freq].reverse(), count, "count-rev": [...count].reverse(), az, za: [...az].reverse() };
+}
+function ranked(rank = state.settings.rank) { return ORDERS[rank] || ORDERS.freq; }
 // Study works on one word type at a time if one is chosen (e.g. only verbs); ranges count within that type.
 function typedWords() { const t = state.settings.type; const ws = ranked(); return t ? ws.filter((e) => e.p === t) : ws; }
 function rangeWords(n) { const ws = typedWords(); return n ? ws.slice(0, n) : ws; }
@@ -122,7 +133,7 @@ const listUI = { q: "", status: "all", sort: "freq", pos: "", exam: "", shown: 6
 
 function filteredWords() {
   const q = listUI.q.trim().toLowerCase();
-  let ws = DATA.words.filter((e) => {
+  return ranked(listUI.sort).filter((e) => {
     if (listUI.status !== "all" && statusOf(e.w) !== listUI.status) return false;
     if (listUI.pos && e.p !== listUI.pos) return false;
     if (listUI.exam !== "" && !e.e.includes(+listUI.exam)) return false;
@@ -132,9 +143,6 @@ function filteredWords() {
     }
     return true;
   });
-  if (listUI.sort === "az") ws = [...ws].sort((a, b) => a.w.localeCompare(b.w));
-  else if (listUI.sort === "count") ws = [...ws].sort((a, b) => b.c - a.c);
-  return ws;
 }
 
 function renderWords() {
@@ -148,7 +156,7 @@ function renderWords() {
       `<button data-s="${s}" class="${listUI.status === s ? "on" : ""}">${s === "all" ? "All" : STATUS_LABEL[s]} ${counts[s]}</button>`).join("")}</div>
     <div class="row">
       <select id="sort" aria-label="Sort">
-        <option value="freq">Most frequent</option><option value="count">Most occurrences</option><option value="az">A–Z</option>
+        ${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}
       </select>
       <select id="pos" aria-label="Part of speech"><option value="">All types</option>
         ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -389,7 +397,7 @@ function renderSettings() {
     <div class="card">
       <div class="row"><label class="grow" for="shuf">Shuffle study cards</label>
         <input type="checkbox" id="shuf" ${state.settings.shuffle ? "checked" : ""}></div>
-      <p class="muted small">Most frequent = appears in the most exams. Most occurrences = appears the most times in total.</p>
+      <p class="muted small">Most frequent = appears in the most exams. Most occurrences = appears the most times in total. "Least frequent", "Fewest occurrences" and "Z–A" are the same lists reversed.</p>
     </div>
     <h2>Your meaning edits</h2>
     <div class="card">
@@ -438,7 +446,8 @@ async function start() {
     return;
   }
   BY_WORD = new Map(DATA.words.map((e) => [e.w, e]));
-  BY_OCC = [...DATA.words].sort((a, b) => b.c - a.c || a.r - b.r);
+  buildOrders();
+  if (!ORDERS[state.settings.rank]) state.settings.rank = "freq";
   if (!Store.RANGES.includes(state.settings.range)) state.settings.range = 100;
   if (state.dataVersion && state.dataVersion !== DATA.version) toast("The word list has been updated.");
   state.dataVersion = DATA.version; save();
