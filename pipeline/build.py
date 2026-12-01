@@ -50,8 +50,13 @@ def process_pdf(path, digest):
     return data, True
 
 
+# "Anlam bütünlüğünü bozan cümle" sorularındaki (I)…(V) numaraları
+ROMAN_MARK = re.compile(r"\(\s*(?:I|II|III|IV|V|VI)\s*\)\s*")
+
+
 def example(text, exam_idx, q, q_end, stem=False):
     """Örnek cümle: t=metin, e=sınav sırası, q=soru no, q2=okuma parçası aralığının sonu, s=şıkta geçti."""
+    text = ROMAN_MARK.sub("", text).strip()
     ex = {"t": text, "e": exam_idx, "q": q}
     if q_end:
         ex["q2"] = q_end
