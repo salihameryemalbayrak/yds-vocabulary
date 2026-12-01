@@ -69,9 +69,7 @@ try{
   ok("Meaning button is small and quiet", parseFloat(getComputedStyle(doc.getElementById("toggle")).fontSize) < parseFloat(getComputedStyle(doc.querySelector(".flash .word-title")).fontSize)/2);
   doc.getElementById("yes").click(); await sleep(80);
   ok("'I know it' → known + progress", st().cards[w0]?.known && /Known 1 .*Unknown 99/.test(legend(doc)), legend(doc));
-  doc.querySelector("#toast button").click(); await sleep(80);
-  ok("Undo → back to Passed (not New)", st().cards[w0]?.passed===1 && !st().cards[w0].known && title(doc)===w0);
-  doc.getElementById("yes").click(); await sleep(80);
+  ok("No Undo after 'I know it' (no toast button)", !doc.querySelector("#toast button") && (doc.getElementById("toast").hidden || !/Undo/.test(doc.getElementById("toast").textContent)));
 
   // --- Strength loop (conjunctions, All) ---
   { const keep=st(); f.contentWindow.localStorage.setItem("yds-vocab-v1",JSON.stringify({...keep,cards:{}}));
@@ -85,13 +83,10 @@ try{
     ok("Progress: all known, 0 mastered", /Known 31 .*Unknown 0/.test(legend(doc).replace(String(N),"31")) && doc.querySelector(".unkbreak").textContent.endsWith("0 mastered"), legend(doc)+" | "+doc.querySelector(".unkbreak").textContent);
     doc.getElementById("no").click(); await sleep(60);
     ok("Pass on a known word → unknown, passed 1×, strength gone", !st().cards[c0].known && st().cards[c0].passed===1 && !("s" in st().cards[c0]));
-    doc.querySelector("#toast button").click(); await sleep(60);
-    ok("Undo restores strength 1 and the card", st().cards[c0]?.known && st().cards[c0].s===1 && title(doc)===c0);
-    doc.getElementById("yes").click(); await sleep(60);
-    ok("I know it again → strength 2", st().cards[c0].s===2);
+    ok("No Undo after 'Pass'", !doc.querySelector("#toast button") && title(doc)!==c0);
     let clicks=0; while(doc.getElementById("yes") && clicks<500){ doc.getElementById("yes").click(); clicks++; await sleep(8); }
     ok("Loop ends when every word is mastered", !doc.getElementById("yes") && doc.body.textContent.includes("is mastered") && conj.every(w=>st().cards[w.w]?.s===3), `clicks ${clicks}`);
-    ok("Remaining clicks = 2 more per word, 1 more for the first (3 'I know it' each in total)", clicks===2*(N-1)+1, `clicks ${clicks}`);
+    ok("Remaining clicks = 2 more per word, 3 for the passed first word", clicks===2*(N-1)+3, `clicks ${clicks}`);
     doc=await open("#/words");
     doc=await pickTypes("types",["conj"]);
     ok("Words list shows ●●● for mastered words", doc.querySelector("#list .w .dots")?.textContent.replace(/\s/g,"")==="●●●" && !doc.querySelector("#list .w .dots .off")?.textContent);
@@ -157,7 +152,7 @@ try{
   doc=await open("#/settings");
   doc.querySelector('#theme [data-t="system"]').click(); await sleep(100); doc=f.contentDocument;
   ok("System theme", !doc.documentElement.dataset.theme);
-  ok("App v22", doc.body.textContent.includes("App v22"));
+  ok("App v23", doc.body.textContent.includes("App v23"));
 
   // --- Words list ---
   doc=await open("#/words");
@@ -204,6 +199,7 @@ try{
   ok("Long press asks to confirm delete", !doc.getElementById("modal").hidden);
   doc.querySelector('[data-x="cancel"]').click(); await sleep(80);
   doc.getElementById("known").click(); await sleep(80);
+  ok("No Undo on the word page", !doc.querySelector("#toast button"));
   ok("I know this word → Mark as unknown (soft red)", doc.getElementById("known").textContent==="Mark as unknown" && doc.getElementById("known").classList.contains("unknownbtn"));
   doc.getElementById("known").click(); await sleep(80);
   ok("Mark as unknown → I know this word (soft green)", doc.getElementById("known").textContent==="I know this word" && doc.getElementById("known").classList.contains("knownbtn"));

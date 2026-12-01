@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v22";
+const APP_VERSION = "v23";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -121,16 +121,12 @@ function onLongPress(el, fn, ms = 550) {
   el.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
-// Mark a word known/unknown. Returns an undo function.
+// Mark a word known/unknown.
 function setKnown(w, known) {
   const prev = state.cards[w];
   if (known) state.cards[w] = { known: true, at: prev?.known ? prev.at : iso(), s: Math.max(1, strength(w)) };
   else delete state.cards[w];
   save();
-  return () => {
-    if (prev) state.cards[w] = prev; else delete state.cards[w];
-    save();
-  };
 }
 
 // ---------- Router ----------
@@ -248,9 +244,8 @@ function renderWords() {
     const b = e.target.closest(".knowbtn");
     if (b) {
       const w = b.dataset.w, was = isKnown(w);
-      const undo = setKnown(w, !was);
+      setKnown(w, !was);
       draw();
-      toast(was ? `"${w}" moved back to Unknown` : `"${w}" marked as known`, { label: "Undo", run: () => { undo(); draw(); } });
       return;
     }
     if (e.target.closest("a.w")) listUI.scroll = window.scrollY;
@@ -299,15 +294,11 @@ function renderWord(w) {
     const gi = +el.dataset.g, ti = +el.dataset.t;
     const cur = meaningsOf(e), text = cur[gi][ti];
     confirmBox(`Delete the meaning "${text}"?`, "Delete", () => {
-      const before = state.meanings[w];
       const next = cur.map((g, i) => (i === gi ? g.filter((_, j) => j !== ti) : [...g]));
       if (next[0].length === 0 && next[1] && next[1].length) next[0] = next[1].splice(0, 1);
       state.meanings[w] = next.filter((g, i) => g.length || i === 0);
       save(); renderWord(w);
-      toast(`Deleted "${text}"`, { label: "Undo", run: () => {
-        if (before === undefined) delete state.meanings[w]; else state.meanings[w] = before;
-        save(); renderWord(w);
-      } });
+      toast(`Deleted "${text}"`);
     });
   }));
   // Add a meaning: small button -> pop-up with a text field -> shows up in the meanings when closed
@@ -336,16 +327,12 @@ function renderWord(w) {
   };
   document.getElementById("reset")?.addEventListener("click", () => {
     confirmBox("Discard your edits and use the dictionary meanings again?", "Reset", () => {
-      const before = state.meanings[w];
       delete state.meanings[w]; save(); renderWord(w);
-      toast("Meanings reset", { label: "Undo", run: () => { state.meanings[w] = before; save(); renderWord(w); } });
+      toast("Meanings reset");
     });
   });
   document.getElementById("known").onclick = () => {
-    const undo = setKnown(w, !k); renderWord(w);
-    toast(k ? "Moved back to Unknown" : "Marked as known — it won't appear in your cards", {
-      label: "Undo", run: () => { undo(); renderWord(w); },
-    });
+    setKnown(w, !k); renderWord(w);
   };
 }
 
@@ -459,27 +446,20 @@ function drawStudy() {
   bindStudyControls();
   bindExamsToggles($view);
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
-  const answered = (prev, prevQueue, msg) => {
-    session.seen++; session.open = false; save(); drawStudy(); window.scrollTo(0, 0);
-    toast(msg, { label: "Undo", run: () => {
-      if (prev) state.cards[w] = prev; else delete state.cards[w];
-      session.queue = prevQueue; save(); drawStudy();
-    } });
-  };
+  const answered = () => { session.seen++; session.open = false; save(); drawStudy(); window.scrollTo(0, 0); };
   document.getElementById("no").onclick = () => {
-    const prev = state.cards[w], prevQueue = [...q];
     // Pass: not known (any strength is lost), remembered as "Passed n×", goes to the end of the loop
     state.cards[w] = { passed: passCount(w) + 1, last: iso() };
     q.shift(); q.push(w);
-    answered(prev, prevQueue, `"${w}" passed`);
+    answered();
   };
   document.getElementById("yes").onclick = () => {
-    const prev = state.cards[w], prevQueue = [...q];
+    const prev = state.cards[w];
     const s2 = Math.min(MASTERED, strength(w) + 1);
     state.cards[w] = { known: true, at: prev?.known ? prev.at : iso(), s: s2 };
     q.shift();
     if (s2 < MASTERED) q.push(w); // comes round again in the loop until mastered
-    answered(prev, prevQueue, s2 === MASTERED ? `"${w}" mastered` : `"${w}" known ${"●".repeat(s2)}${"○".repeat(MASTERED - s2)}`);
+    answered();
   };
 }
 

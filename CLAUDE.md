@@ -11,17 +11,17 @@
 - Dosya silme / mevcut veriyi yeniden oluşturma için önce onay iste. Kullanıcının dosyalarına (`data/overrides.json`) sormadan dokunma.
 - **Git commit mesajları İngilizce**; sonuna `Co-Authored-By` satırı. Her değişiklikten sonra commit + push (yayın bu şekilde güncellenir).
 - `Çıkmışlar/` içindeki PDF'ler **asla** git'e eklenmez/yayınlanmaz (`.gitignore` + `update.sh` kontrolü).
-- Uygulamada geri dönüşü zor işlemler: basılı tutma + onay + Undo; tek dokunuşla silme yok.
+- Uygulamada geri dönüşü zor işlemler: basılı tutma + onay penceresi; tek dokunuşla silme yok. **Hiçbir yerde Undo yok** (kullanıcı kararı; bildirimlerde geri al butonu ekleme).
 - Renkler yumuşak/göz yormayan tonlarda (kullanıcı canlı kırmızı/yeşil istemedi). "Show meaning" gibi yardımcı butonlar küçük ve sakin; kelimenin önüne geçmez.
-- Her değişiklikten sonra: `APP_VERSION` (`docs/js/app.js`) ve `CACHE` (`docs/sw.js`) birlikte artırılır (şu an **v22**), testler çalıştırılır, PLAN.md güncellenir.
+- Her değişiklikten sonra: `APP_VERSION` (`docs/js/app.js`) ve `CACHE` (`docs/sw.js`) birlikte artırılır (şu an **v23**), testler çalıştırılır, PLAN.md güncellenir.
 
 ## Kullanıcının verdiği kalıcı kararlar
 - Durumlar yalnızca **Known / Unknown**. Known'un içinde **güç** 1–3 (●○○/●●○/●●●), Unknown'un içinde **New / Passed n×**. Ayrı kategori yok; aralıklı tekrar (SRS) yok, günlük istatistik/seri/grafik yok.
-- **Study bir döngü:** seçili aralıktaki (Type + Range) gücü 3'ten az bütün kelimeler; sıra New → Passed → Known (zayıftan güçlüye). "I know it" → güç +1, sona gider; 3. "I know it" (mastered) → bir daha gösterilmez. "Pass" → Unknown/Passed, sona gider (Known kelimede Pass gücü siler; bar geri düşebilir — kullanıcı "iyi böyle" dedi). Döngü herkes ●●● olunca biter.
+- **Study bir döngü:** seçili aralıktaki (Type + Range) gücü 3'ten az bütün kelimeler; sıra New → Passed → Known (zayıftan güçlüye). "I know it" → güç +1, sona gider; 3. "I know it" (mastered) → bir daha gösterilmez. "Pass" → Unknown/Passed, sona gider (Known kelimede Pass gücü siler; bar geri düşebilir — kullanıcı "iyi böyle" dedi). Study'de cevaptan sonra bildirim/Undo yok. Döngü herkes ●●● olunca biter.
 - Study sayfası: Type (çoklu seçim penceresi) + Range (yalnızca türün kelime sayısından küçük Top N + "All N") + ilerleme (yüzde, bar, Known/Unknown, "x passed · y new · z mastered") + kart. Kart ön yüzünde örnek yok; "Show meaning" anlamları + örnekleri + kapalı "Show in the exams" tablosunu kartın içinde açar.
 - **Order** (sıralama) Settings'te: "Words list" ve "Study cards" ayrı; 6 seçenek: Most/Least frequent (kaç sınavda), Most/Fewest occurrences (toplam geçiş), A–Z/Z–A. Shuffle (grup içinde).
 - Words: arama (İngilizce ya da Türkçe anlam), All/Unknown/Known, Type ve Exams çoklu seçim pencereleri, "I know it" butonu, Known'da güç noktaları.
-- Kelime sayfası: "← Words" butonu, anlamlar (basılı tut → sil onayı → Undo), "+ Add meaning" (kesikli buton → pencere), "I know this word" (yumuşak yeşil) / "Mark as unknown" (yumuşak kırmızı), en fazla 3 örnek cümle (etiketsiz), kapalı "Show in the exams" (sınav + tüm soru numaraları).
+- Kelime sayfası: "← Words" butonu, anlamlar (basılı tut → sil onayı), "+ Add meaning" (kesikli buton → pencere), "I know this word" (yumuşak yeşil) / "Mark as unknown" (yumuşak kırmızı), en fazla 3 örnek cümle (etiketsiz), kapalı "Show in the exams" (sınav + tüm soru numaraları).
 - Settings: Order, Theme (System/Light/Dark), anlam düzenlemelerini dışa aktar, yedek al/yükle, Reset (onaylı), "App vN".
 - Kelime listesi: isim/fiil/sıfat/zarf + bağlaç + edat + `data/phrases.json`'daki çok kelimeli kalıplar. "Çok temel kelime" filtresi KAPALI (`BASIC_ZIPF = None`). Soru kalıbı kelimeleri (passage vb.) listede kalıyor (kullanıcı kararı).
 - Örnek cümleler yalnızca **tam cümle** (büyük harfle başlar, ./! ile biter, boşluk/soru kalıbı yok). Boşluklu soru cümleleri cevap anahtarındaki **doğru şıkla** doldurularak tam cümleye çevrilir. ~1.080 nadir kelimenin örneği yok (kabul edildi).
