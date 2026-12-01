@@ -7,7 +7,7 @@ const DEFAULTS = () => ({
   cards: {},     // word -> {known: true, at: day}   (words not listed are "unknown")
   meanings: {},  // word -> edited meaning groups [[main...], [other...]]
   // rank: "freq" = most frequent (in the most exams), "count" = most occurrences in total
-  settings: { range: 100, rank: "freq", type: "", shuffle: false }, // type "" = all word types
+  settings: { range: 100, rank: "freq", type: "", shuffle: false, theme: "system" }, // type "" = all word types
   dataVersion: null,
 });
 

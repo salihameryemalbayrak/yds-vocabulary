@@ -15,8 +15,25 @@
   --nav-h: 60px;
   color-scheme: light dark;
 }
+/* Theme: html[data-theme] = "light" | "dark"; without it the phone's system setting is used. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --card: #161b22;
+  --text: #e6edf3;
+  --muted: #8d96a0;
+  --line: #30363d;
+  --accent: #4493f8;
+  --accent-soft: #15294a;
+  --unknown: #6e7681;
+  --known: #3fb950;
+  --again: #f85149;
+  --good: #3fb950;
+  --mark: #5a4a00;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0d1117;
     --card: #161b22;
     --text: #e6edf3;
@@ -214,3 +231,10 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .progress .pct { font-size: 1.3rem; }
 
 .studyctl .span2 { grid-column: 1 / -1; }
+
+.selectbtn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+.picker { max-height: 80vh; display: flex; flex-direction: column; }
+.picklist { overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 8px 0 12px; }
+.pick { display: flex; align-items: center; gap: 10px; padding: 10px 4px; cursor: pointer; }
+.pick input { width: 20px; height: 20px; accent-color: var(--accent); }
+.pick + .pick { border-top: 1px solid var(--line); }

@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v9";
+const APP_VERSION = "v10";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -21,6 +21,17 @@ const $view = document.getElementById("view");
 
 const iso = () => Days.dayToISO(Days.today());
 const save = () => Store.save(state);
+
+// Theme: "system" follows the phone; "light" / "dark" force one.
+function applyTheme() {
+  const t = state.settings.theme;
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0d1117" : "#1f6feb");
+}
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 
 // ---------- Helpers ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -128,15 +139,51 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
+// Exam picker: "All exams" + one checkbox per exam; several can be selected.
+function pickExams(onDone) {
+  const m = document.getElementById("modal");
+  let sel = new Set(listUI.exams);
+  const draw = () => {
+    m.innerHTML = `<div class="box picker" role="dialog" aria-modal="true" aria-label="Choose exams">
+      <label class="pick all"><input type="checkbox" data-i="all" ${sel.size ? "" : "checked"}> <b>All exams</b></label>
+      <div class="picklist">${DATA.exams.map((x, i) => `<label class="pick"><input type="checkbox" data-i="${i}" ${sel.has(i) ? "checked" : ""}> ${esc(x.label)}</label>`).join("")}</div>
+      <div class="row"><span class="muted small grow">${sel.size ? `${sel.size} selected` : "All exams"}</span>
+        <button class="btn primary" data-x="done">Done</button></div></div>`;
+  };
+  draw();
+  m.hidden = false;
+  m.onchange = (e) => {
+    const i = e.target.dataset.i;
+    if (i === "all") sel = new Set();
+    else if (e.target.checked) sel.add(+i); else sel.delete(+i);
+    if (sel.size === DATA.exams.length) sel = new Set(); // every exam = all exams
+    draw();
+  };
+  m.onclick = (e) => {
+    if (e.target === m || e.target.dataset.x === "done") {
+      m.hidden = true; m.innerHTML = ""; m.onchange = null;
+      listUI.exams = [...sel].sort((a, b) => a - b);
+      onDone();
+    }
+  };
+}
+
 // ---------- Words list ----------
-const listUI = { q: "", status: "all", sort: "freq", pos: "", exam: "", shown: 60, scroll: 0 };
+// exams: selected exam indexes; empty = all exams. A word matches if it appears in ANY selected exam.
+const listUI = { q: "", status: "all", sort: "freq", pos: "", exams: [], shown: 60, scroll: 0 };
+function examsLabel() {
+  const n = listUI.exams.length;
+  if (!n) return "All exams";
+  if (n === 1) return examLabel(listUI.exams[0]);
+  return `${n} exams`;
+}
 
 function filteredWords() {
   const q = listUI.q.trim().toLowerCase();
   return ranked(listUI.sort).filter((e) => {
     if (listUI.status !== "all" && statusOf(e.w) !== listUI.status) return false;
     if (listUI.pos && e.p !== listUI.pos) return false;
-    if (listUI.exam !== "" && !e.e.includes(+listUI.exam)) return false;
+    if (listUI.exams.length && !e.e.some((i) => listUI.exams.includes(i))) return false;
     if (q) {
       if (e.w.startsWith(q)) return true;
       return meaningsOf(e).some((g) => g.some((t) => t.toLowerCase().includes(q)));
@@ -148,7 +195,6 @@ function filteredWords() {
 function renderWords() {
   const known = DATA.words.filter((e) => isKnown(e.w)).length;
   const counts = { all: DATA.words.length, unknown: DATA.words.length - known, known };
-  const examOpts = DATA.exams.map((x, i) => `<option value="${i}" ${String(i) === listUI.exam ? "selected" : ""}>${esc(x.label)}</option>`).join("");
   $view.innerHTML = `
     <h1>Words</h1>
     <input type="search" id="q" placeholder="Search a word or a Turkish meaning" value="${esc(listUI.q)}" autocomplete="off" autocapitalize="off">
@@ -160,7 +206,7 @@ function renderWords() {
       </select>
       <select id="pos" aria-label="Part of speech"><option value="">All types</option>
         ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-      <select id="exam" aria-label="Exam"><option value="">All exams</option>${examOpts}</select>
+      <button class="selectbtn" id="exams" type="button" aria-haspopup="dialog">${esc(examsLabel())} ▾</button>
     </div>
     <p class="muted small" id="cnt"></p>
     <ul class="list" id="list"></ul>
@@ -187,7 +233,8 @@ function renderWords() {
     const s = e.target.dataset.s; if (!s) return;
     listUI.status = s; listUI.shown = 60; renderWords();
   };
-  for (const id of ["sort", "pos", "exam"]) {
+  document.getElementById("exams").onclick = () => pickExams(() => { listUI.shown = 60; renderWords(); });
+  for (const id of ["sort", "pos"]) {
     document.getElementById(id).onchange = (e) => { listUI[id] = e.target.value; listUI.shown = 60; draw(); };
   }
   document.getElementById("list").onclick = (e) => {
@@ -395,6 +442,11 @@ function renderSettings() {
   $view.innerHTML = `
     <h1>Settings</h1>
     <div class="card">
+      <div class="row"><span class="grow">Theme</span>
+        <div class="seg" id="theme" style="margin:0">${["system", "light", "dark"].map((t) =>
+          `<button data-t="${t}" class="${state.settings.theme === t ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div></div>
+    </div>
+    <div class="card">
       <div class="row"><label class="grow" for="shuf">Shuffle study cards</label>
         <input type="checkbox" id="shuf" ${state.settings.shuffle ? "checked" : ""}></div>
       <p class="muted small">Most frequent = appears in the most exams. Most occurrences = appears the most times in total. "Least frequent", "Fewest occurrences" and "Z–A" are the same lists reversed.</p>
@@ -414,6 +466,10 @@ function renderSettings() {
     <div class="card"><button class="btn danger" id="reset">Reset all progress…</button></div>
     <p class="muted small">App ${APP_VERSION} · word list ${esc(DATA.version)} · built ${esc(DATA.generated)} · ${DATA.words.length} words from ${DATA.exams.length} exams</p>`;
 
+  document.getElementById("theme").onclick = (e) => {
+    const t = e.target.dataset.t; if (!t) return;
+    state.settings.theme = t; save(); applyTheme(); renderSettings();
+  };
   document.getElementById("shuf").onchange = (e) => { state.settings.shuffle = e.target.checked; save(); session = null; toast("Saved"); };
   document.getElementById("expm").onclick = () => {
     const meanings = {};

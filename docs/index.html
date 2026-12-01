@@ -13,6 +13,10 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    try { const t = (JSON.parse(localStorage.getItem("yds-vocab-v1")) || {}).settings?.theme;
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+  </script>
 </head>
 <body>
   <main id="view" aria-live="polite">
