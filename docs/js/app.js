@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v20";
+const APP_VERSION = "v21";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -347,15 +347,15 @@ function renderWord(w) {
 
 // ---------- Study ----------
 // Cards = unknown words in the chosen range, in the chosen ranking (or shuffled).
-// "I know it" -> Known (never shown again). "Pass" -> comes back a few cards later.
+// "I know it" -> Known (never shown again). "Pass" -> goes to the end of the queue.
 let session = null;
 
+// New (never seen) words first, passed words at the end. Shuffle works inside each group.
 function buildQueue(range) {
   const ws = rangeWords(range).filter((e) => !isKnown(e.w)).map((e) => e.w);
-  if (state.settings.shuffle) {
-    for (let i = ws.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ws[i], ws[j]] = [ws[j], ws[i]]; }
-  }
-  return ws;
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fresh = ws.filter((w) => !passCount(w)), passed = ws.filter((w) => passCount(w));
+  return state.settings.shuffle ? [...shuffle(fresh), ...shuffle(passed)] : [...fresh, ...passed];
 }
 
 function renderStudy() {
@@ -452,7 +452,7 @@ function drawStudy() {
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
   document.getElementById("no").onclick = () => {
     state.cards[w] = { passed: passCount(w) + 1, last: iso() }; save(); // remembered: "Passed n×"
-    q.shift(); q.splice(Math.min(5, q.length), 0, w); // comes back a few cards later
+    q.shift(); q.push(w); // passed words go to the end
     session.seen++; session.open = false; drawStudy(); window.scrollTo(0, 0);
   };
   document.getElementById("yes").onclick = () => {
