@@ -296,4 +296,3 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .ctl:active { transform: scale(.99); }
 /* "Mark as unknown": same soft red as "I don't know it" in Study */
 .btn.unknownbtn { background: var(--no-bg); color: var(--no-fg); border-color: var(--no-line); font-weight: 600; }
-.studysum { margin-bottom: 6px; }

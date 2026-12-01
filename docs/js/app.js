@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v15";
+const APP_VERSION = "v16";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -170,7 +170,7 @@ function pickExams(onDone) {
 
 // ---------- Words list ----------
 // exams: selected exam indexes; empty = all exams. A word matches if it appears in ANY selected exam.
-const listUI = { q: "", status: "all", sort: "freq", pos: "", exams: [], shown: 60, scroll: 0 };
+const listUI = { q: "", status: "all", pos: "", exams: [], shown: 60, scroll: 0 };
 function examsLabel() {
   const n = listUI.exams.length;
   if (!n) return "All exams";
@@ -180,7 +180,7 @@ function examsLabel() {
 
 function filteredWords() {
   const q = listUI.q.trim().toLowerCase();
-  return ranked(listUI.sort).filter((e) => {
+  return ranked(state.settings.listSort).filter((e) => {
     if (listUI.status !== "all" && statusOf(e.w) !== listUI.status) return false;
     if (listUI.pos && e.p !== listUI.pos) return false;
     if (listUI.exams.length && !e.e.some((i) => listUI.exams.includes(i))) return false;
@@ -206,13 +206,10 @@ function renderWords() {
         ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <div class="field"><span>Exams</span>
         <button class="ctl" id="exams" type="button" aria-haspopup="dialog">${esc(examsLabel())}</button></div>
-      <label class="field wide"><span>Sort</span>
-        <select id="sort" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
     </div>
     <p class="muted small" id="cnt"></p>
     <ul class="list" id="list"></ul>
     <div class="more" id="more"></div>`;
-  document.getElementById("sort").value = listUI.sort;
   const draw = () => {
     const ws = filteredWords();
     document.getElementById("cnt").textContent = `${ws.length} words`;
@@ -235,7 +232,7 @@ function renderWords() {
     listUI.status = s; listUI.shown = 60; renderWords();
   };
   document.getElementById("exams").onclick = () => pickExams(() => { listUI.shown = 60; renderWords(); });
-  for (const id of ["sort", "pos"]) {
+  for (const id of ["pos"]) {
     document.getElementById(id).onchange = (e) => { listUI[id] = e.target.value; listUI.shown = 60; draw(); };
   }
   document.getElementById("list").onclick = (e) => {
@@ -390,10 +387,13 @@ function drawStudy() {
   const all = rangeWords(session.range), total = all.length;
   const knownInRange = all.filter((e) => isKnown(e.w)).length;
   const pct = total ? 100 * knownInRange / total : 0;
-  const summary = [rangeLabel(session.range), state.settings.type ? POS[state.settings.type] : "All types", RANK_LABEL[state.settings.rank]].join(" · ");
   const head = `<h1>Study</h1>
+    <div class="controls two">
+      <label class="field"><span>Type</span>
+        <select id="type" class="ctl"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label class="field"><span>Range</span>${rangeSelect("range", effectiveRange(), false)}</label>
+    </div>
     <div class="progress">
-      <div class="muted small studysum">${esc(summary)}</div>
       <div class="row"><b class="pct">${pct.toFixed(1)}%</b>
         <span class="grow"></span>
         <span><span class="dot s-known"></span> Known <b>${knownInRange}</b></span>
@@ -406,6 +406,7 @@ function drawStudy() {
     $view.innerHTML = `${head}<div class="card" style="text-align:center">
       <p style="font-size:2rem;margin:8px">🎉</p><p><b>You know every word in ${rangeLabel(session.range).toLowerCase()}!</b></p>
       ${next !== undefined && session.range !== 0 ? `<button class="btn primary" id="nextr">Continue with ${rangeLabel(next).toLowerCase()}</button>` : ""}</div>`;
+    bindStudyControls();
     document.getElementById("nextr")?.addEventListener("click", () => { state.settings.range = next; save(); renderStudy(); });
     return;
   }
@@ -422,6 +423,7 @@ function drawStudy() {
       <button class="a-no" id="no">I don't know it</button>
       <button class="a-yes" id="yes">I know it</button>
     </div>`;
+  bindStudyControls();
   document.getElementById("toggle").onclick = () => { session.open = !session.open; drawStudy(); };
   document.getElementById("no").onclick = () => {
     q.shift(); q.splice(Math.min(5, q.length), 0, w); // comes back a few cards later
@@ -435,6 +437,11 @@ function drawStudy() {
 }
 
 
+function bindStudyControls() {
+  document.getElementById("type").onchange = (ev) => { state.settings.type = ev.target.value; save(); renderStudy(); };
+  document.getElementById("range").onchange = (ev) => { state.settings.range = +ev.target.value; save(); renderStudy(); };
+}
+
 // ---------- Settings ----------
 function download(name, obj) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
@@ -447,13 +454,12 @@ function renderSettings() {
   const edits = Object.keys(state.meanings).length;
   $view.innerHTML = `
     <h1>Settings</h1>
-    <h2>Study</h2>
+    <h2>Order</h2>
     <div class="card">
       <div class="controls two" style="margin-top:0">
-        <label class="field"><span>Type</span>
-          <select id="type" class="ctl"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-        <label class="field"><span>Range</span>${rangeSelect("range", effectiveRange(), false)}</label>
-        <label class="field wide"><span>Order</span>
+        <label class="field wide"><span>Words list</span>
+          <select id="listsort" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.listSort ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label class="field wide"><span>Study cards</span>
           <select id="rank" class="ctl">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       </div>
       <div class="row" style="margin-top:12px"><label class="grow" for="shuf">Shuffle study cards</label>
@@ -486,9 +492,7 @@ function renderSettings() {
     state.settings.theme = t; save(); applyTheme(); renderSettings();
   };
   document.getElementById("shuf").onchange = (e) => { state.settings.shuffle = e.target.checked; save(); session = null; toast("Saved"); };
-  // Study options; the range list depends on the type, so redraw after a change
-  document.getElementById("type").onchange = (e) => { state.settings.type = e.target.value; save(); renderSettings(); toast("Saved"); };
-  document.getElementById("range").onchange = (e) => { state.settings.range = +e.target.value; save(); toast("Saved"); };
+  document.getElementById("listsort").onchange = (e) => { state.settings.listSort = e.target.value; listUI.shown = 60; listUI.scroll = 0; save(); toast("Saved"); };
   document.getElementById("rank").onchange = (e) => { state.settings.rank = e.target.value; save(); toast("Saved"); };
   document.getElementById("expm").onclick = () => {
     const meanings = {};
@@ -523,6 +527,7 @@ async function start() {
   BY_WORD = new Map(DATA.words.map((e) => [e.w, e]));
   buildOrders();
   if (!ORDERS[state.settings.rank]) state.settings.rank = "freq";
+  if (!ORDERS[state.settings.listSort]) state.settings.listSort = "freq";
   if (!Store.RANGES.includes(state.settings.range)) state.settings.range = 100;
   if (state.dataVersion && state.dataVersion !== DATA.version) toast("The word list has been updated.");
   state.dataVersion = DATA.version; save();
