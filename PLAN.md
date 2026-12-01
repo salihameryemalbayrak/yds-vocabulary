@@ -38,6 +38,7 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 - ✅ **Durumlar sadeleşti (kullanıcı isteği): yalnızca Known / Unknown.** New/Learning/Learned ve aralıklı tekrar kaldırıldı; eski ilerlemedeki Known'lar korunur
 - ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All (seçilen sıralamaya göre); aralıktaki **bilinmeyen** kelimeler bu sırayla kart olarak gelir. Kartta örnek yok; "Show meaning / Hide meaning" kartın içinde anlamları, örnekleri ve sınav/soru tablosunu açıp kapatır (ayrı "Word details" sayfasına gitmez). "I know it" → Known (Undo var); "I don't know it" → 5 kart sonra tekrar. Butonlar ekranın altına sabit.
 - ✅ Quick sort sekmesi kaldırıldı (yeni Study ile aynı işi yapıyordu)
+- ✅ **Study'de sözcük türü seçimi (kullanıcı isteği):** All types / noun / verb / adjective / adverb / conjunction / preposition / phrase. Aralık, sıralama ve ilerleme seçili türün içinde hesaplanır; seçim kaydedilir
 - ✅ Kelime detayı: anlamlar, en fazla 3 örnek cümle (**etiketsiz**), **"In the exams" tablosu: her sınav ve o sınavdaki tüm soru numaraları** (ör. "2014 YDS-2: Q16, Q51, Q51–54 (passage), Q76"). Veri: words.json `a` alanı
 - ✅ "I know it" listede, detayda ve kartta; hepsinde Undo
 - ✅ **Progress sekmesi kaldırıldı, ilerleme Study'nin üstünde (kullanıcı isteği):** seçili aralık için yüzde + tek bar + Known / Unknown. Günle ilgili her şey (seri, günlük sayılar, grafik, günlük kayıt) yok

@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v6";
+const APP_VERSION = "v7";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -36,13 +36,15 @@ function mainMeaning(entry, n = 3) {
   return m.length && m[0].length ? m[0].slice(0, n).join(", ") : "—";
 }
 function examLabel(i) { return DATA.exams[i] ? DATA.exams[i].label : "?"; }
-function rangeLabel(n) { return n ? `Top ${n}` : `All ${DATA.words.length}`; }
+function rangeLabel(n) { return n ? `Top ${n}` : `All ${typedWords().length}`; }
 // Two ways to rank words, used everywhere with the same names:
 //   "freq"  = Most frequent   (appears in the most exams; DATA.words is already in this order)
 //   "count" = Most occurrences (appears the most times in total)
 const RANK_LABEL = { freq: "Most frequent", count: "Most occurrences" };
 function ranked(rank = state.settings.rank) { return rank === "count" ? BY_OCC : DATA.words; }
-function rangeWords(n) { const ws = ranked(); return n ? ws.slice(0, n) : ws; }
+// Study works on one word type at a time if one is chosen (e.g. only verbs); ranges count within that type.
+function typedWords() { const t = state.settings.type; const ws = ranked(); return t ? ws.filter((e) => e.p === t) : ws; }
+function rangeWords(n) { const ws = typedWords(); return n ? ws.slice(0, n) : ws; }
 function refText(r) { return Array.isArray(r) ? `Q${r[0]}–${r[1]} (passage)` : `Q${r}`; }
 function highlight(text, entry) {
   const forms = [...new Set([entry.w, ...(entry.f || [])])].sort((a, b) => b.length - a.length);
@@ -283,7 +285,7 @@ function buildQueue(range) {
 
 function renderStudy() {
   const range = state.settings.range;
-  const key = `${range}|${state.settings.rank}|${state.settings.shuffle}`;
+  const key = `${range}|${state.settings.rank}|${state.settings.type}|${state.settings.shuffle}`;
   if (!session || session.key !== key) {
     session = { key, range, queue: buildQueue(range), seen: 0, open: false };
   }
@@ -315,6 +317,7 @@ function drawStudy() {
   const pct = total ? 100 * knownInRange / total : 0;
   const head = `<h1>Study</h1>
     <div class="studyctl">
+      <select id="type" class="span2" aria-label="Word type"><option value="">All types</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${k === state.settings.type ? "selected" : ""}>${v}</option>`).join("")}</select>
       ${rangeSelect("range", state.settings.range, false)}
       <select id="rank" aria-label="Ranking">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select>
     </div>
@@ -364,6 +367,7 @@ function drawStudy() {
 function bindRange() {
   document.getElementById("range").onchange = (ev) => { state.settings.range = +ev.target.value; save(); renderStudy(); };
   document.getElementById("rank").onchange = (ev) => { state.settings.rank = ev.target.value; save(); renderStudy(); };
+  document.getElementById("type").onchange = (ev) => { state.settings.type = ev.target.value; save(); renderStudy(); };
 }
 
 // ---------- Settings ----------
