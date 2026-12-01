@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>YDS Vocabulary</title>
+  <meta name="theme-color" content="#1f6feb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="YDS Words">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="view" aria-live="polite">
+    <p class="loading">Loading words…</p>
+  </main>
+
+  <nav class="tabs" aria-label="Main">
+    <a href="#/words" data-tab="words"><span class="ti">☰</span>Words</a>
+    <a href="#/study" data-tab="study"><span class="ti">▶</span>Study</a>
+    <a href="#/sort" data-tab="sort"><span class="ti">⇄</span>Quick sort</a>
+    <a href="#/progress" data-tab="progress"><span class="ti">▤</span>Progress</a>
+    <a href="#/settings" data-tab="settings"><span class="ti">⚙</span>Settings</a>
+  </nav>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="modal" class="modal" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

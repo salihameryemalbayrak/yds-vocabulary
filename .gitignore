@@ -1,0 +1,12 @@
+# Sınav PDF'leri asla yüklenmez (telif ÖSYM'de)
+Çıkmışlar/
+*.pdf
+
+# Yerel / yeniden oluşturulabilir dosyalar
+.venv/
+__pycache__/
+data/cache/
+data/freedict-eng-tur.tar.xz
+data/dict_en_tr.json
+data/dict_wikt_en_tr.json
+.DS_Store
