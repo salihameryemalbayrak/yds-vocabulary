@@ -8,6 +8,7 @@ algae
 allison
 alphabetic
 amine
+amputee
 ann
 antennae
 antimicrobial
@@ -29,6 +30,7 @@ biodiverse
 biodiversity
 biter
 blitzkrieg
+bloodstream
 bluefin
 bodybuilder
 bodybuilding
@@ -78,8 +80,10 @@ defensive
 deindustrialization
 demotivate
 dependable
+desertification
 destabilize
 devalue
+diagnostic
 diagnostically
 diarrhoea
 dietician
@@ -113,6 +117,7 @@ faraway
 fastidiosa
 faultlessly
 filmmaker
+fingernail
 fingerprint
 fingertip
 firearm
@@ -158,12 +163,16 @@ identification
 ideological
 ideologically
 iii
+implantable
 inactivate
+inbox
 inconsistency
 indispensible
 innovatively
+insistence
 insomniac
 institutionalise
+institutionalized
 intensification
 interrelated
 interrelationship
@@ -200,6 +209,7 @@ misshapen
 misunderstood
 mitochondrial
 modernise
+modernization
 mori
 motivator
 multicultural
@@ -208,6 +218,7 @@ multifunctional
 multiplayer
 multisensory
 mummified
+nancy
 nationwide
 naturalistic
 navigator
@@ -235,6 +246,7 @@ orthorexia
 outcompete
 outermost
 overdiagnosed
+overdiagnosis
 overfed
 overpopulation
 overpressure
@@ -267,6 +279,7 @@ preventable
 pros
 proven
 quasicrystal
+racoon
 ratification
 readership
 rebecca
@@ -278,6 +291,8 @@ redistribution
 redness
 reformulate
 refutable
+regenerative
+regrow
 regulatory
 relaxant
 relie
@@ -309,6 +324,7 @@ serotonin
 sevenfold
 skilful
 soak
+socio
 sociocultural
 socrate
 southwestern
@@ -338,6 +354,7 @@ sync
 taker
 telemarketing
 terrified
+testa
 traceable
 tracy
 traumatic
@@ -371,6 +388,7 @@ unsurprisingly
 untapped
 untouched
 unusable
+varie
 vegan
 vegetarianism
 veggie
