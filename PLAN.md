@@ -33,11 +33,12 @@ Telefondan erişilebilir (GitHub Pages, PWA), Claude'a bağlı değil, yeni PDF 
 
 - ✅ Words: sıklık / geçiş sayısı / A–Z sıralama, arama (İngilizce kelime veya Türkçe anlam), durum / tür / sınav filtresi, sonsuz kaydırma
 - ✅ **Durumlar sadeleşti (kullanıcı isteği): yalnızca Known / Unknown.** New/Learning/Learned ve aralıklı tekrar kaldırıldı; eski ilerlemedeki Known'lar korunur
-- ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All (**occurrence'a göre**); aralıktaki **bilinmeyen** kelimeler, **en çok geçenden başlayarak** kart olarak gelir. Kartta örnek yok; "Show meaning / Hide meaning" kartın içinde anlamları, örnekleri ve sınav/soru tablosunu açıp kapatır (ayrı "Word details" sayfasına gitmez). "I know it" → Known (Undo var); "I don't know it" → 5 kart sonra tekrar. Butonlar ekranın altına sabit. Ayar: kart sırası (most occurrences / shuffled)
+- ✅ **Study (kullanıcı isteği):** aralık seçimi Top 100/200/300/500/750/1000/1500/2000/3000/All (seçilen sıralamaya göre); aralıktaki **bilinmeyen** kelimeler bu sırayla kart olarak gelir. Kartta örnek yok; "Show meaning / Hide meaning" kartın içinde anlamları, örnekleri ve sınav/soru tablosunu açıp kapatır (ayrı "Word details" sayfasına gitmez). "I know it" → Known (Undo var); "I don't know it" → 5 kart sonra tekrar. Butonlar ekranın altına sabit.
 - ✅ Quick sort sekmesi kaldırıldı (yeni Study ile aynı işi yapıyordu)
 - ✅ Kelime detayı: anlamlar, en fazla 3 örnek cümle (**etiketsiz**), **"In the exams" tablosu: her sınav ve o sınavdaki tüm soru numaraları** (ör. "2014 YDS-2: Q16, Q51, Q51–54 (passage), Q76"). Veri: words.json `a` alanı
 - ✅ "I know it" listede, detayda ve kartta; hepsinde Undo
-- ✅ **Progress (kullanıcı isteği):** tek açılır menü (Top 100 … All) + tek bar + Known / Unknown sayıları. Günle ilgili her şey (seri, bugünkü sayılar, 30 gün grafiği) ve günlük kayıt kaldırıldı
+- ✅ **Progress sekmesi kaldırıldı, ilerleme Study'nin üstünde (kullanıcı isteği):** seçili aralık için yüzde + tek bar + Known / Unknown. Günle ilgili her şey (seri, günlük sayılar, grafik, günlük kayıt) yok
+- ✅ **Sıralama seçimi (kullanıcı isteği):** Study'de aralığın yanında "Most frequent" (en çok sınavda) / "Most occurrences" (toplamda en çok). Aralıkları, kart sırasını ve ilerlemeyi belirler. Words listesinde de aynı adlar. Settings'te "Shuffle study cards" anahtarı
 - ✅ **Anlam düzenleme (kullanıcı isteği):** anlam **basılı tutularak** silinir → "Delete this meaning?" onayı → Undo. × butonu YOK. "Add meaning", "Reset to dictionary", "edited" işareti
 - ✅ Anlam düzenlemelerini dışa aktar (Settings) → `pipeline/import_edits.py <dosya>` → `overrides.json` → build
 - ✅ JSON yedek dışa/içe aktarma, "Reset all progress" (onaylı)

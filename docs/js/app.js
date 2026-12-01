@@ -1,7 +1,7 @@
 import * as Days from "./days.js";
 import * as Store from "./store.js";
 
-const APP_VERSION = "v4";
+const APP_VERSION = "v5";
 
 // Show any error on screen (instead of a blank page) so it can be reported.
 function showError(msg) {
@@ -15,7 +15,7 @@ window.addEventListener("unhandledrejection", (e) => showError(e.reason && e.rea
 // ---------- State ----------
 let DATA = null;          // {version, exams, words}
 let BY_WORD = new Map();  // word -> entry
-let BY_OCC = [];          // words sorted by total occurrences (used by Study and Progress)
+let BY_OCC = [];          // words sorted by total occurrences
 let state = Store.load();
 const $view = document.getElementById("view");
 
@@ -37,8 +37,12 @@ function mainMeaning(entry, n = 3) {
 }
 function examLabel(i) { return DATA.exams[i] ? DATA.exams[i].label : "?"; }
 function rangeLabel(n) { return n ? `Top ${n}` : `All ${DATA.words.length}`; }
-// Ranges (Top 100, Top 200 ...) are counted by total occurrences in the exams.
-function rangeWords(n) { return n ? BY_OCC.slice(0, n) : BY_OCC; }
+// Two ways to rank words, used everywhere with the same names:
+//   "freq"  = Most frequent   (appears in the most exams; DATA.words is already in this order)
+//   "count" = Most occurrences (appears the most times in total)
+const RANK_LABEL = { freq: "Most frequent", count: "Most occurrences" };
+function ranked(rank = state.settings.rank) { return rank === "count" ? BY_OCC : DATA.words; }
+function rangeWords(n) { const ws = ranked(); return n ? ws.slice(0, n) : ws; }
 function refText(r) { return Array.isArray(r) ? `Q${r[0]}–${r[1]} (passage)` : `Q${r}`; }
 function highlight(text, entry) {
   const forms = [...new Set([entry.w, ...(entry.f || [])])].sort((a, b) => b.length - a.length);
@@ -96,7 +100,7 @@ function setKnown(w, known) {
 }
 
 // ---------- Router ----------
-const routes = { words: renderWords, word: renderWord, study: renderStudy, progress: renderProgress, settings: renderSettings };
+const routes = { words: renderWords, word: renderWord, study: renderStudy, settings: renderSettings };
 function route() {
   const [, name = "words", arg] = location.hash.split("/");
   const fn = routes[name] || renderWords;
@@ -138,7 +142,7 @@ function renderWords() {
       `<button data-s="${s}" class="${listUI.status === s ? "on" : ""}">${s === "all" ? "All" : STATUS_LABEL[s]} ${counts[s]}</button>`).join("")}</div>
     <div class="row">
       <select id="sort" aria-label="Sort">
-        <option value="freq">In most exams</option><option value="count">Most occurrences</option><option value="az">A–Z</option>
+        <option value="freq">Most frequent</option><option value="count">Most occurrences</option><option value="az">A–Z</option>
       </select>
       <select id="pos" aria-label="Part of speech"><option value="">All types</option>
         ${Object.entries(POS).map(([k, v]) => `<option value="${k}" ${listUI.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -265,13 +269,13 @@ function renderWord(w) {
 }
 
 // ---------- Study ----------
-// Cards = unknown words in the chosen range, most occurrences first.
+// Cards = unknown words in the chosen range, in the chosen ranking (or shuffled).
 // "I know it" -> Known (never shown again). "I don't know it" -> comes back a few cards later.
 let session = null;
 
 function buildQueue(range) {
   const ws = rangeWords(range).filter((e) => !isKnown(e.w)).map((e) => e.w);
-  if (state.settings.order === "shuffle") {
+  if (state.settings.shuffle) {
     for (let i = ws.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ws[i], ws[j]] = [ws[j], ws[i]]; }
   }
   return ws;
@@ -279,8 +283,9 @@ function buildQueue(range) {
 
 function renderStudy() {
   const range = state.settings.range;
-  if (!session || session.range !== range || session.order !== state.settings.order) {
-    session = { range, order: state.settings.order, queue: buildQueue(range), seen: 0, open: false };
+  const key = `${range}|${state.settings.rank}|${state.settings.shuffle}`;
+  if (!session || session.key !== key) {
+    session = { key, range, queue: buildQueue(range), seen: 0, open: false };
   }
   session.queue = session.queue.filter((w) => !isKnown(w)); // marked known elsewhere meanwhile
   drawStudy();
@@ -307,10 +312,19 @@ function drawStudy() {
   const q = session.queue;
   const all = rangeWords(session.range), total = all.length;
   const knownInRange = all.filter((e) => isKnown(e.w)).length;
+  const pct = total ? 100 * knownInRange / total : 0;
   const head = `<h1>Study</h1>
-    <div class="row">${rangeSelect("range", state.settings.range, true)}</div>
-    <div class="progressline"><span style="width:${(100 * knownInRange / total).toFixed(1)}%"></span></div>
-    <div class="studybar"><span>${knownInRange} of ${total} known</span><span>${q.length} left</span></div>`;
+    <div class="studyctl">
+      ${rangeSelect("range", state.settings.range, false)}
+      <select id="rank" aria-label="Ranking">${Object.entries(RANK_LABEL).map(([k, v]) => `<option value="${k}" ${k === state.settings.rank ? "selected" : ""}>${v}</option>`).join("")}</select>
+    </div>
+    <div class="progress">
+      <div class="row"><b class="pct">${pct.toFixed(1)}%</b>
+        <span class="grow"></span>
+        <span><span class="dot s-known"></span> Known <b>${knownInRange}</b></span>
+        <span><span class="dot s-unknown"></span> Unknown <b>${total - knownInRange}</b></span></div>
+      <div class="stack"><span class="s-known" style="width:${pct.toFixed(2)}%"></span></div>
+    </div>`;
 
   if (!q.length) {
     const next = Store.RANGES.find((n) => (n === 0 || n > session.range) && rangeWords(n).some((e) => !isKnown(e.w)));
@@ -349,27 +363,7 @@ function drawStudy() {
 
 function bindRange() {
   document.getElementById("range").onchange = (ev) => { state.settings.range = +ev.target.value; save(); renderStudy(); };
-}
-
-// ---------- Progress ----------
-function renderProgress() {
-  const n = state.settings.progressRange ?? 0;
-  const ws = rangeWords(n), total = ws.length;
-  const known = ws.filter((e) => isKnown(e.w)).length, unknown = total - known;
-  const pct = total ? (100 * known / total) : 0;
-  $view.innerHTML = `
-    <h1>Progress</h1>
-    <div class="row">${rangeSelect("prange", n, false)}</div>
-    <div class="card" style="margin-top:12px">
-      <div class="bigpct">${pct.toFixed(1)}%</div>
-      <div class="stack big"><span class="s-known" style="width:${pct.toFixed(2)}%"></span></div>
-      <div class="legend">
-        <span><span class="dot s-known"></span> Known <b>${known}</b></span>
-        <span><span class="dot s-unknown"></span> Unknown <b>${unknown}</b></span>
-      </div>
-    </div>
-    <p class="muted small">Ranges count words by how many times they appear in the exams.</p>`;
-  document.getElementById("prange").onchange = (ev) => { state.settings.progressRange = +ev.target.value; save(); renderProgress(); };
+  document.getElementById("rank").onchange = (ev) => { state.settings.rank = ev.target.value; save(); renderStudy(); };
 }
 
 // ---------- Settings ----------
@@ -385,8 +379,9 @@ function renderSettings() {
   $view.innerHTML = `
     <h1>Settings</h1>
     <div class="card">
-      <div class="row"><label class="grow" for="ord">Card order</label>
-        <select id="ord"><option value="count">Most occurrences first</option><option value="shuffle">Shuffled</option></select></div>
+      <div class="row"><label class="grow" for="shuf">Shuffle study cards</label>
+        <input type="checkbox" id="shuf" ${state.settings.shuffle ? "checked" : ""}></div>
+      <p class="muted small">Most frequent = appears in the most exams. Most occurrences = appears the most times in total.</p>
     </div>
     <h2>Your meaning edits</h2>
     <div class="card">
@@ -403,8 +398,7 @@ function renderSettings() {
     <div class="card"><button class="btn danger" id="reset">Reset all progress…</button></div>
     <p class="muted small">App ${APP_VERSION} · word list ${esc(DATA.version)} · built ${esc(DATA.generated)} · ${DATA.words.length} words from ${DATA.exams.length} exams</p>`;
 
-  document.getElementById("ord").value = state.settings.order;
-  document.getElementById("ord").onchange = (e) => { state.settings.order = e.target.value; save(); session = null; toast("Saved"); };
+  document.getElementById("shuf").onchange = (e) => { state.settings.shuffle = e.target.checked; save(); session = null; toast("Saved"); };
   document.getElementById("expm").onclick = () => {
     const meanings = {};
     for (const [w, groups] of Object.entries(state.meanings)) meanings[w] = groups.filter((g) => g.length).map((g) => g.join(", ")).join(" | ");

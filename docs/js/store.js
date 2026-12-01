@@ -6,7 +6,8 @@ export const RANGES = [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 0]; // 0
 const DEFAULTS = () => ({
   cards: {},     // word -> {known: true, at: day}   (words not listed are "unknown")
   meanings: {},  // word -> edited meaning groups [[main...], [other...]]
-  settings: { range: 100, order: "count", progressRange: 0 },
+  // rank: "freq" = most frequent (in the most exams), "count" = most occurrences in total
+  settings: { range: 100, rank: "freq", shuffle: false },
   dataVersion: null,
 });
 
@@ -20,7 +21,12 @@ function migrate(s) {
   if (s.settings) {
     delete s.settings.newPerDay;
     delete s.settings.showExample;
-    if (s.settings.order === "freq") s.settings.order = "count";
+    delete s.settings.progressRange;
+    if ("order" in s.settings) {          // older "card order" setting
+      if (s.settings.order === "shuffle") s.settings.shuffle = true;
+      else s.settings.rank = s.settings.order === "count" ? "count" : "freq";
+      delete s.settings.order;
+    }
   }
   return s;
 }
